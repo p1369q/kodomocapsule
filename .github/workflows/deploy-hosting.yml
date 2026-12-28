@@ -1,0 +1,63 @@
+# main にマージされたら Firebase Hosting の本番へ自動公開する。
+# 公開するのは index.html / ogp.png / assets だけ。Rules や Functions は対象外。
+name: Deploy Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - ogp.png
+      - assets/**
+      - firebase.json
+      - .github/workflows/deploy-hosting.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node -e '
+            const h = require("fs").readFileSync("index.html", "utf8");
+            const m = h.match(/<script type="module">([\s\S]*?)<\/script>/);
+            if (!m) throw new Error("module script not found");
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/app.mjs", m[1]);
+          '
+          node --check "$RUNNER_TEMP/app.mjs"
+
+      - name: Prepare public folder
+        run: |
+          mkdir public
+          cp index.html ogp.png public/
+          cp -R assets public/assets
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@16.0.1
+
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/538859578059/locations/global/workloadIdentityPools/github-deploy/providers/kodomocapsule
+          service_account: github-hosting-deploy@kodomonote-prod.iam.gserviceaccount.com
+
+      - name: Deploy hosting only
+        run: firebase deploy --only hosting --project kodomonote-prod --non-interactive -m "GitHub ${GITHUB_SHA::7}"
