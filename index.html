@@ -5902,7 +5902,7 @@ function renderPhotoPreviewContent(options) {
     imgEl.alt = title;
     imgEl.classList.toggle("hidden", isPdf);
     // 透明な部分が黒く見えないよう、切り抜き画像は白の上に表示する。
-    imgEl.style.background = isCutoutMedia(media) ? "#fff" : "";
+    imgEl.parentElement.style.background = isCutoutMedia(media) ? "#fff" : "";
   }
   if(pdfEl) {
     pdfEl.src = isPdf ? sourceUrl : "";
