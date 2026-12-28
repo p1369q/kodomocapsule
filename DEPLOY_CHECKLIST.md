@@ -2,7 +2,9 @@
 
 ## 目的
 
-この手順書は、GitHub `main` へのマージと Firebase Hosting の本番反映を分離し、PCでの手動確認後に安全に本番へ出すための運用チェックリストです。
+通常は、GitHub `main` へマージすると Firebase Hosting の本番へ自動公開されます（`.github/workflows/deploy-hosting.yml`）。内容の確認は必ずマージ前に行ってください。
+
+この手順書は、自動公開が使えないときに、PCから手動で本番へ出すためのチェックリストです。「デプロイ後チェック」は自動公開のときも使います。
 
 スマホ実機確認、Firebase / Stripe / Minecraft まわりの副作用確認を行ったうえで、Firebase Hosting 用の `public/` フォルダから手動でデプロイします。
 
