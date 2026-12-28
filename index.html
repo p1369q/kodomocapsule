@@ -1107,7 +1107,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v319</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v321</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1365,9 +1365,9 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
         </div>
         <label class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
           <input id="autoCropToggle" type="checkbox" checked class="accent-[#ff6b6b]">
-          <span><strong class="text-slate-700">自動トリミング</strong>を使う（写真の白い余白をできるだけ自動で整えます）</span>
+          <span><strong class="text-slate-700">自動トリミング</strong>を使う（机や床などの背景を消して、作品だけを残します）</span>
         </label>
-        <p class="text-[10px] text-slate-400 leading-relaxed">画像を追加したあと、各画像の <span class="font-bold">✂ トリミング</span> から手動調整もできます。PDFはそのまま保存されます。</p>
+        <p class="text-[10px] text-slate-400 leading-relaxed">工作などは、先に上の「立体」を選ぶと形に沿って切り抜きます。追加したあと、各画像の <span class="font-bold">✂</span> から調整や、元の写真に戻すこともできます。PDFはそのまま保存されます。</p>
         <div id="mediaResultContainer" class="grid grid-cols-3 gap-2 mt-4"></div>
       </div>
       <button type="submit" id="workSubmitBtn" class="w-full py-4 rounded-2xl text-white font-bold text-base bg-[#ff6b6b] hover:bg-[#ff5252] shadow-lg shadow-rose-900/10 transition">この内容でカプセルを保存</button>
@@ -2068,7 +2068,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
       <div class="flex flex-wrap gap-2">
         <button type="button" id="cropFreeBtn" onclick="setCropAspectMode('free')" class="crop-chip active">自由</button>
         <button type="button" id="cropSquareBtn" onclick="setCropAspectMode('square')" class="crop-chip">正方形</button>
-        <button type="button" onclick="applyAutoTrimToCurrentMedia()" class="crop-chip">✨ 自動トリミング</button>
+        <button type="button" id="autoTrimBtn" onclick="applyAutoTrimToCurrentMedia()" class="crop-chip">✨ 自動トリミング</button>
         <button type="button" onclick="restoreOriginalForCurrentMedia()" class="crop-chip">↩ 元画像に戻す</button>
       </div>
       <div class="cropper-workspace cropper-bg rounded-3xl border border-slate-200 overflow-hidden flex items-center justify-center">
@@ -2241,7 +2241,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v319",
+        app_version: "v321",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -5034,15 +5034,457 @@ function trimWhitespaceCanvas(canvas) {
   return trimmed;
 }
 
-async function prepareImageDataUrl(sourceDataUrl, useAutoTrim = true) {
+// v321: 作品の自動切り抜き。写真は外部へ送らず、すべてこの端末の中で処理する。
+// 認識モデル(U²-Netp)と実行ライブラリは assets/cutout/ から、写真を追加するときに初めて読み込む。
+// 自信が持てないときや読み込めないときは null を返し、従来の白い余白カットだけにする。
+const ARTWORK_CUTOUT_BASE = new URL("assets/cutout/", document.baseURI).href;
+const ARTWORK_CUTOUT_SIZE = 320;
+let artworkCutoutSessionPromise = null;
+
+function loadArtworkCutoutSession() {
+  if (!artworkCutoutSessionPromise) {
+    artworkCutoutSessionPromise = (async () => {
+      if (!window.ort) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = ARTWORK_CUTOUT_BASE + "ort.wasm.min.js";
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("切り抜き機能を読み込めませんでした"));
+          document.head.appendChild(script);
+        });
+      }
+      window.ort.env.wasm.numThreads = 1;
+      window.ort.env.wasm.wasmPaths = ARTWORK_CUTOUT_BASE;
+      return window.ort.InferenceSession.create(ARTWORK_CUTOUT_BASE + "u2netp.onnx", { executionProviders: ["wasm"] });
+    })();
+    // 通信の失敗などは、次に写真を追加したときにもう一度試す。
+    artworkCutoutSessionPromise.catch(() => { artworkCutoutSessionPromise = null; });
+  }
+  return artworkCutoutSessionPromise;
+}
+
+// 通信が遅いときは待たせすぎず、今回は従来のトリミングで進める。
+function waitForArtworkCutoutSession(limitMs = 25000) {
+  let timer = null;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("切り抜きの準備に時間がかかっています")), limitMs); });
+  return Promise.race([loadArtworkCutoutSession(), timeout]).finally(() => clearTimeout(timer));
+}
+
+function getCanvasPixels(canvas) {
+  return canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+// 半分ずつ縮めて、細い線がつぶれたりギザギザになったりするのを防ぐ。
+function resampleArtworkCanvas(canvas, targetWidth, targetHeight) {
+  let current = canvas;
+  while (current.width !== targetWidth || current.height !== targetHeight) {
+    const next = document.createElement("canvas");
+    next.width = Math.max(targetWidth, Math.ceil(current.width / 2));
+    next.height = Math.max(targetHeight, Math.ceil(current.height / 2));
+    const ctx = next.getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(current, 0, 0, next.width, next.height);
+    current = next;
+  }
+  return current;
+}
+
+function scaleCanvasToEdge(canvas, maxEdge) {
+  const scale = Math.min(1, maxEdge / Math.max(canvas.width, canvas.height));
+  return resampleArtworkCanvas(canvas, Math.max(1, Math.round(canvas.width * scale)), Math.max(1, Math.round(canvas.height * scale)));
+}
+
+async function findArtworkMask(canvas) {
+  const session = await waitForArtworkCutoutSession();
+  const size = ARTWORK_CUTOUT_SIZE, total = size * size;
+  const pixels = getCanvasPixels(resampleArtworkCanvas(scaleCanvasToEdge(canvas, 1600), size, size));
+  let brightest = 1;
+  for (let i = 0; i < total; i++) brightest = Math.max(brightest, pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]);
+  const input = new Float32Array(total * 3);
+  const mean = [0.485, 0.456, 0.406], spread = [0.229, 0.224, 0.225];
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < total; i++) input[c * total + i] = (pixels[i * 4 + c] / brightest - mean[c]) / spread[c];
+  }
+  const result = await session.run({ [session.inputNames[0]]: new window.ort.Tensor("float32", input, [1, 3, size, size]) });
+  const score = result[session.outputNames[0]].data;
+  const rough = new Uint8Array(total);
+  let unsure = 0, sure = 0;
+  for (let i = 0; i < total; i++) {
+    rough[i] = score[i] >= 0.5 ? 1 : 0;
+    if (score[i] > 0.85) sure++;
+    else if (score[i] > 0.15) unsure++;
+  }
+  const mask = cleanArtworkMask(rough, size, size);
+  let area = 0;
+  for (const v of mask) area += v;
+  return { mask, pixels, width: size, height: size, areaRatio: area / total, unsureRatio: unsure / Math.max(1, sure) };
+}
+
+// 小さなゴミを消し、作品の内側にあいた穴を埋める。
+function cleanArtworkMask(mask, width, height) {
+  const total = width * height;
+  const label = new Int32Array(total);
+  const stack = new Int32Array(total);
+  const groups = [null];
+  for (let start = 0; start < total; start++) {
+    if (label[start]) continue;
+    const value = mask[start];
+    const id = groups.length;
+    let top = 0, area = 0, touches = false;
+    stack[top++] = start; label[start] = id;
+    while (top) {
+      const i = stack[--top];
+      const x = i % width, y = (i - x) / width;
+      area++;
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touches = true;
+      if (x > 0 && !label[i - 1] && mask[i - 1] === value) { label[i - 1] = id; stack[top++] = i - 1; }
+      if (x < width - 1 && !label[i + 1] && mask[i + 1] === value) { label[i + 1] = id; stack[top++] = i + 1; }
+      if (y > 0 && !label[i - width] && mask[i - width] === value) { label[i - width] = id; stack[top++] = i - width; }
+      if (y < height - 1 && !label[i + width] && mask[i + width] === value) { label[i + width] = id; stack[top++] = i + width; }
+    }
+    groups.push({ value, area, touches });
+  }
+  const largest = groups.reduce((max, g) => g && g.value && g.area > max ? g.area : max, 0);
+  const cleaned = new Uint8Array(total);
+  for (let i = 0; i < total; i++) {
+    const g = groups[label[i]];
+    cleaned[i] = g.value ? (g.area >= largest * 0.06 ? 1 : 0) : (g.touches ? 0 : 1);
+  }
+  return cleaned;
+}
+
+// マスクを囲む四角形を求める。紙の四すみの、おおまかな位置になる。
+function fitArtworkQuad(found) {
+  const { mask, width, height } = found;
+  const points = [];
+  for (let y = 0; y < height; y++) {
+    let first = -1, last = -1;
+    for (let x = 0; x < width; x++) if (mask[y * width + x]) { if (first < 0) first = x; last = x; }
+    if (first >= 0) points.push([first, y], [last + 1, y], [first, y + 1], [last + 1, y + 1]);
+  }
+  if (points.length < 8) return null;
+  points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const out = [];
+    for (const p of list) {
+      while (out.length > 1 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  const hull = half(points).concat(half(points.slice().reverse()));
+  // 増える面積がいちばん小さい辺から順に取り除き、4辺にする。
+  while (hull.length > 4) {
+    let best = null;
+    for (let i = 0; i < hull.length; i++) {
+      const n = hull.length;
+      const a = hull[(i + n - 1) % n], b = hull[i], c = hull[(i + 1) % n], d = hull[(i + 2) % n];
+      const hit = intersectArtworkLines(a, b, d, c);
+      if (!hit || cross(b, c, hit) >= 0) continue;
+      const added = Math.abs(cross(b, c, hit)) / 2;
+      if (!best || added < best.added) best = { i, hit, added };
+    }
+    if (!best) return null;
+    const next = (best.i + 1) % hull.length;
+    hull[best.i] = best.hit;
+    hull.splice(next, 1);
+  }
+  if (hull.length !== 4) return null;
+  const quadArea = getArtworkQuadArea(hull);
+  let area = 0;
+  for (const v of mask) area += v;
+  return { quad: hull, fillRatio: area / quadArea };
+}
+
+function getArtworkQuadArea(quad) {
+  return Math.abs(quad.reduce((sum, p, i) => sum + p[0] * quad[(i + 1) % 4][1] - p[1] * quad[(i + 1) % 4][0], 0)) / 2;
+}
+
+function intersectArtworkLines(a, b, c, d) {
+  const den = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]);
+  if (Math.abs(den) < 1e-6) return null;
+  const p = a[0] * b[1] - a[1] * b[0], q = c[0] * d[1] - c[1] * d[0];
+  return [(p * (c[0] - d[0]) - (a[0] - b[0]) * q) / den, (p * (c[1] - d[1]) - (a[1] - b[1]) * q) / den];
+}
+
+// 紙のふちを拡大画像で探し直し、四すみを正確な位置に合わせる。4辺ともはっきり見えないときは null。
+function refineArtworkQuad(canvas, quad) {
+  const width = canvas.width, height = canvas.height;
+  const pixels = getCanvasPixels(canvas);
+  const reach = Math.max(8, Math.round(Math.max(width, height) * 0.022));
+  const read = (x, y) => {
+    const xi = Math.max(0, Math.min(width - 1, Math.round(x))), yi = Math.max(0, Math.min(height - 1, Math.round(y)));
+    return (yi * width + xi) * 4;
+  };
+  const lines = [];
+  for (let side = 0; side < 4; side++) {
+    const a = quad[side], b = quad[(side + 1) % 4];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < 40) return null;
+    const ux = (b[0] - a[0]) / length, uy = (b[1] - a[1]) / length;
+    const samples = 60;
+    // 線の位置(両端のずれ)を総当たりし、内と外の色の差がいちばんそろう直線を選ぶ。
+    const strength = [];
+    for (let s = 0; s < samples; s++) {
+      const t = 0.04 + 0.92 * s / (samples - 1);
+      const px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
+      const row = new Float32Array(reach * 2 + 1);
+      for (let o = -reach; o <= reach; o++) {
+        let diff = 0;
+        for (let c = 0; c < 3; c++) {
+          let inner = 0, outer = 0;
+          for (let w = 1; w <= 3; w++) {
+            inner += pixels[read(px + uy * (o - w), py - ux * (o - w)) + c];
+            outer += pixels[read(px + uy * (o + w), py - ux * (o + w)) + c];
+          }
+          diff += Math.abs(inner - outer) / 3;
+        }
+        row[o + reach] = Math.min(90, diff);
+      }
+      strength.push(row);
+    }
+    let best = null;
+    for (let o1 = -reach; o1 <= reach; o1++) {
+      for (let o2 = -reach; o2 <= reach; o2++) {
+        let score = 0;
+        for (let s = 0; s < samples; s++) score += strength[s][Math.round(o1 + (o2 - o1) * s / (samples - 1)) + reach];
+        if (!best || score > best.score) best = { score, o1, o2 };
+      }
+    }
+    let support = 0;
+    for (let s = 0; s < samples; s++) if (strength[s][Math.round(best.o1 + (best.o2 - best.o1) * s / (samples - 1)) + reach] > 24) support++;
+    if (support < samples * 0.7) return null;
+    lines.push([
+      [a[0] + uy * best.o1, a[1] - ux * best.o1],
+      [b[0] + uy * best.o2, b[1] - ux * best.o2]
+    ]);
+  }
+  const refined = [];
+  for (let i = 0; i < 4; i++) {
+    const before = lines[(i + 3) % 4], after = lines[i];
+    const hit = intersectArtworkLines(before[0], before[1], after[0], after[1]);
+    if (!hit || hit[0] < -2 || hit[1] < -2 || hit[0] > width + 2 || hit[1] > height + 2) return null;
+    refined.push(hit);
+  }
+  return refined;
+}
+
+// 斜めに写った紙を、正面から見た長方形に整える。
+function straightenArtworkQuad(canvas, quad) {
+  const start = quad.reduce((best, p, i) => p[0] + p[1] < quad[best][0] + quad[best][1] ? i : best, 0);
+  const q = [0, 1, 2, 3].map(i => quad[(start + i) % 4]);
+  const side = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const top = side(q[0], q[1]), right = side(q[1], q[2]), bottom = side(q[2], q[3]), left = side(q[3], q[0]);
+  if (Math.min(top, bottom) < Math.max(top, bottom) * 0.6 || Math.min(left, right) < Math.max(left, right) * 0.6) return null;
+  const outWidth = Math.max(2, Math.round(Math.max(top, bottom))), outHeight = Math.max(2, Math.round(Math.max(left, right)));
+  const dx1 = q[1][0] - q[2][0], dx2 = q[3][0] - q[2][0], sx = q[0][0] - q[1][0] + q[2][0] - q[3][0];
+  const dy1 = q[1][1] - q[2][1], dy2 = q[3][1] - q[2][1], sy = q[0][1] - q[1][1] + q[2][1] - q[3][1];
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+  const a = q[1][0] - q[0][0] + g * q[1][0], b = q[3][0] - q[0][0] + h * q[3][0];
+  const d = q[1][1] - q[0][1] + g * q[1][1], e = q[3][1] - q[0][1] + h * q[3][1];
+  const width = canvas.width, height = canvas.height;
+  const src = getCanvasPixels(canvas);
+  const output = document.createElement("canvas");
+  output.width = outWidth; output.height = outHeight;
+  const ctx = output.getContext("2d", { willReadFrequently: true });
+  const image = ctx.createImageData(outWidth, outHeight);
+  for (let y = 0; y < outHeight; y++) {
+    const v = (y + 0.5) / outHeight;
+    for (let x = 0; x < outWidth; x++) {
+      const u = (x + 0.5) / outWidth;
+      const w = g * u + h * v + 1;
+      const px = Math.max(0, Math.min(width - 1.001, (a * u + b * v + q[0][0]) / w - 0.5));
+      const py = Math.max(0, Math.min(height - 1.001, (d * u + e * v + q[0][1]) / w - 0.5));
+      const x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0;
+      const p = (y0 * width + x0) * 4, o = (y * outWidth + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        image.data[o + c] = (src[p + c] * (1 - fx) + src[p + 4 + c] * fx) * (1 - fy) + (src[p + width * 4 + c] * (1 - fx) + src[p + width * 4 + 4 + c] * fx) * fy;
+      }
+      image.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return output;
+}
+
+// 形に沿って背景を透明にする。ふちは、近くの作品の色と背景の色を比べてなめらかにする。
+function eraseArtworkBackground(canvas, found) {
+  const { mask, pixels: sp, width: mw, height: mh } = found;
+  const width = canvas.width, height = canvas.height;
+  const near = new Uint8Array(mw * mh); // 1:作品の内側 0:背景 2:ふち
+  const tone = new Float32Array(mw * mh * 6);
+  for (let y = 0; y < mh; y++) {
+    for (let x = 0; x < mw; x++) {
+      const i = y * mw + x;
+      let sum = 0, n = 0;
+      const acc = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= mw || ny >= mh) continue;
+          const j = ny * mw + nx;
+          if (Math.abs(dx) < 2 && Math.abs(dy) < 2) { sum += mask[j]; n++; continue; }
+          const base = mask[j] ? 0 : 4;
+          acc[base] += sp[j * 4]; acc[base + 1] += sp[j * 4 + 1]; acc[base + 2] += sp[j * 4 + 2]; acc[base + 3]++;
+        }
+      }
+      near[i] = sum === n ? 1 : sum === 0 ? 0 : 2;
+      if (!acc[3] || !acc[7]) { if (near[i] === 2) near[i] = 3; continue; }
+      for (let c = 0; c < 3; c++) { tone[i * 6 + c] = acc[c] / acc[3]; tone[i * 6 + 3 + c] = acc[4 + c] / acc[7]; }
+    }
+  }
+  const output = document.createElement("canvas");
+  output.width = width; output.height = height;
+  const ctx = output.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(canvas, 0, 0);
+  const image = ctx.getImageData(0, 0, width, height);
+  const data = image.data;
+  let left = width, right = -1, top = height, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    const my = Math.max(0, Math.min(mh - 1.001, (y + 0.5) * mh / height - 0.5));
+    const y0 = my | 0, fy = my - y0;
+    for (let x = 0; x < width; x++) {
+      const mx = Math.max(0, Math.min(mw - 1.001, (x + 0.5) * mw / width - 0.5));
+      const x0 = mx | 0, fx = mx - x0, i = y0 * mw + x0;
+      const p = (y * width + x) * 4;
+      const n = Math.round(my) * mw + Math.round(mx);
+      let alpha;
+      if (near[n] < 2) alpha = near[n];
+      else {
+        const soft = (mask[i] * (1 - fx) + mask[i + 1] * fx) * (1 - fy) + (mask[i + mw] * (1 - fx) + mask[i + mw + 1] * fx) * fy;
+        alpha = Math.max(0, Math.min(1, (soft - 0.5) * 3 + 0.5));
+        if (near[n] === 2) {
+          const t = n * 6;
+          let dot = 0, len = 0;
+          for (let c = 0; c < 3; c++) {
+            const axis = tone[t + c] - tone[t + 3 + c];
+            dot += (data[p + c] - tone[t + 3 + c]) * axis; len += axis * axis;
+          }
+          const trust = Math.max(0, Math.min(1, (len - 900) / 3000));
+          const byColor = Math.max(0, Math.min(1, (dot / Math.max(1, len) - 0.25) / 0.5));
+          alpha = alpha * (1 - trust) + byColor * trust;
+          // ふちに残る背景の色を、作品の色へ寄せる。
+          if (alpha > 0 && alpha < 1) for (let c = 0; c < 3; c++) data[p + c] = data[p + c] * alpha + tone[t + c] * (1 - alpha);
+        }
+      }
+      data[p + 3] = Math.round(data[p + 3] * alpha);
+      if (alpha > 0.1) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+    }
+  }
+  if (right < left) return null;
+  ctx.putImageData(image, 0, 0);
+  const padding = Math.round(Math.max(width, height) * 0.01);
+  left = Math.max(0, left - padding); top = Math.max(0, top - padding);
+  right = Math.min(width - 1, right + padding); bottom = Math.min(height - 1, bottom + padding);
+  const cropped = document.createElement("canvas");
+  cropped.width = right - left + 1; cropped.height = bottom - top + 1;
+  cropped.getContext("2d").drawImage(output, -left, -top);
+  return cropped;
+}
+
+// 背景が無地なら、背景と明らかに違う色で作品につながる部分を足し、腕や足などの欠けを防ぐ。
+// 背景が無地でないときは false を返す。
+function restoreMissingArtworkParts(found) {
+  const { mask, pixels, width, height } = found;
+  const ring = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if ((x < 6 || y < 6 || x >= width - 6 || y >= height - 6) && !mask[y * width + x]) ring.push((y * width + x) * 4);
+    }
+  }
+  if (ring.length < 1000) return false;
+  const base = [0, 1, 2].map(c => ring.map(p => pixels[p + c]).sort((a, b) => a - b)[ring.length >> 1]);
+  const lengthSq = Math.max(1, base[0] ** 2 + base[1] ** 2 + base[2] ** 2);
+  // 影は「同じ色のまま暗い」ので、明るさの違いを差し引いて比べる。
+  const isDifferent = p => {
+    const k = Math.max(0.5, Math.min(1.08, (pixels[p] * base[0] + pixels[p + 1] * base[1] + pixels[p + 2] * base[2]) / lengthSq));
+    return Math.max(Math.abs(pixels[p] - base[0] * k), Math.abs(pixels[p + 1] - base[1] * k), Math.abs(pixels[p + 2] - base[2] * k)) > 32;
+  };
+  if (ring.filter(isDifferent).length > ring.length * 0.03) return false;
+  const stack = [];
+  for (let i = 0; i < mask.length; i++) if (mask[i]) stack.push(i);
+  while (stack.length) {
+    const i = stack.pop(), x = i % width;
+    for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+      if (j < 0 || j >= mask.length || mask[j] || !isDifferent(j * 4)) continue;
+      mask[j] = 1;
+      stack.push(j);
+    }
+  }
+  found.mask = cleanArtworkMask(mask, width, height);
+  return true;
+}
+
+// 平面作品は紙全体が見つかったときだけ切り抜く(絵の一部だけが残る事故を防ぐ)。
+// allowShape は、立体作品か、利用者が自分で「自動トリミング」を押したときに true。
+async function cutOutArtworkCanvas(canvas, { isSolid = false, allowShape = false } = {}) {
+  if (Math.min(canvas.width, canvas.height) < 60) return null;
+  const found = await findArtworkMask(canvas);
+  if (found.areaRatio < 0.03 || found.areaRatio > 0.97) return null;
+  let isPaper = false;
+  if (!isSolid) {
+    const fitted = fitArtworkQuad(found);
+    isPaper = !!fitted && fitted.fillRatio > 0.92 && found.areaRatio > 0.2;
+    if (isPaper) {
+      const work = scaleCanvasToEdge(canvas, 1600);
+      const quad = fitted.quad.map(p => [p[0] * work.width / found.width, p[1] * work.height / found.height]);
+      const refined = refineArtworkQuad(work, quad);
+      const straight = refined && straightenArtworkQuad(work, refined);
+      if (straight) return { canvas: straight, isTransparent: false };
+    }
+  }
+  if (!isPaper && !allowShape) return null;
+  // 背景に柄や物があるときは、形にはっきり自信があるときだけ切り抜く。
+  const isPlain = !isPaper && restoreMissingArtworkParts(found);
+  if (found.unsureRatio > (isPlain ? 0.35 : 0.09)) return null;
+  const erased = eraseArtworkBackground(scaleCanvasToEdge(canvas, 1200), found);
+  return erased ? { canvas: erased, isTransparent: true } : null;
+}
+
+// 透明を保てる形式で保存する。WebPを作れない端末(iPhoneなど)ではPNGになる。
+function transparentCanvasToDataUrl(canvas) {
+  const scaled = scaleCanvasToEdge(canvas, 1200);
+  const webp = scaled.toDataURL("image/webp", 0.9);
+  return webp.startsWith("data:image/webp") ? webp : scaled.toDataURL("image/png");
+}
+
+function isCutoutMedia(media) {
+  if (!media) return false;
+  return !!media.isCutout || getMediaSourceUrl(media).includes("cutout_");
+}
+
+async function prepareImageDataUrl(sourceDataUrl, useAutoTrim = true, allowShape = false) {
   const img = await loadImageFromSource(sourceDataUrl);
   const canvas = document.createElement("canvas");
   canvas.width = img.width;
   canvas.height = img.height;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(img, 0, 0);
+  if (useAutoTrim) {
+    try {
+      const isSolid = getArtworkShapeValue() === "solid";
+      const cutout = await cutOutArtworkCanvas(canvas, { isSolid, allowShape: allowShape || isSolid });
+      if (cutout) {
+        return {
+          dataUrl: cutout.isTransparent ? transparentCanvasToDataUrl(cutout.canvas) : resizeCanvasToDataUrl(cutout.canvas),
+          cutoutApplied: true,
+          isCutout: cutout.isTransparent
+        };
+      }
+    } catch (err) {
+      console.warn("Artwork cutout skipped:", err);
+    }
+  }
   const targetCanvas = useAutoTrim ? trimWhitespaceCanvas(canvas) : canvas;
-  return resizeCanvasToDataUrl(targetCanvas);
+  return { dataUrl: resizeCanvasToDataUrl(targetCanvas), cutoutApplied: false, isCutout: false };
 }
 
 async function buildMediaItemFromFile(file, useAutoTrim) {
@@ -5050,10 +5492,10 @@ async function buildMediaItemFromFile(file, useAutoTrim) {
   if (file.type === "application/pdf") {
     return { type: "pdf", dataUrl: originalDataUrl };
   }
-  const processedDataUrl = await prepareImageDataUrl(originalDataUrl, useAutoTrim);
+  const processed = await prepareImageDataUrl(originalDataUrl, useAutoTrim);
   return {
     type: "image",
-    dataUrl: processedDataUrl,
+    ...processed,
     originalDataUrl,
     hasOriginal: true,
     autoTrimApplied: !!useAutoTrim
@@ -5128,7 +5570,10 @@ async function uploadMediaItemForWork(item, artworkId, index) {
     return finalizeStoredMediaItem(item, makeStoredMediaItem("image", item.dataUrl, originalUrl || item.originalUrl || null));
   }
 
-  const displayPath = `families/${currentSession.familyId}/artworks/${artworkId}/display_${Date.now()}_${index}.jpg`;
+  // 透明な切り抜き画像は、あとで見分けて全体を表示できるよう名前を分ける。
+  const displayName = item.isCutout ? "cutout" : "display";
+  const displayExt = item.isCutout ? getDownloadExtension(item, item.dataUrl) : ".jpg";
+  const displayPath = `families/${currentSession.familyId}/artworks/${artworkId}/${displayName}_${Date.now()}_${index}${displayExt}`;
   const displayRef = ref(storage, displayPath);
   await uploadString(displayRef, item.dataUrl, "data_url");
   const displayUrl = await getDownloadURL(displayRef);
@@ -5182,6 +5627,7 @@ window.openCropperForMedia = async function(index, event) {
       const response = await fetch(currentDataUrl, { mode: "cors", credentials: "omit" });
       if (!response.ok) throw new Error("画像の取得に失敗しました");
       currentDataUrl = await blobToDataUrl(await response.blob());
+      item.isCutout = isCutoutMedia(item);
       item.dataUrl = currentDataUrl;
     }
 
@@ -5214,13 +5660,25 @@ window.applyAutoTrimToCurrentMedia = async function() {
     const sourceDataUrl = mediaItemHasOriginal(item)
       ? await getOriginalImageDataUrl(item)
       : getCurrentImageDataUrl(item);
-    const trimmedDataUrl = await prepareImageDataUrl(sourceDataUrl, true);
-    item.dataUrl = trimmedDataUrl;
+    const button = document.getElementById("autoTrimBtn");
+    if (button) { button.disabled = true; button.innerText = "切り抜いています…"; }
+    // 計算中は画面が止まるため、先に表示を切り替える。
+    await new Promise(resolve => setTimeout(resolve, 50));
+    let processed;
+    try {
+      processed = await prepareImageDataUrl(sourceDataUrl, true, true);
+    } finally {
+      if (button) { button.disabled = false; button.innerText = "✨ 自動トリミング"; }
+    }
+    Object.assign(item, processed);
     item.autoTrimApplied = true;
     item.manuallyCropped = false;
     renderMediaPreviews();
-    await showCropperImage(trimmedDataUrl, currentCropAspectMode || "free");
-    alert("自動トリミングを適用しました。元に戻す場合は ↩ 元画像に戻す を押してください。");
+    if (currentCropMediaIndex !== mediaIndex) return;
+    await showCropperImage(processed.dataUrl, currentCropAspectMode || "free");
+    alert(processed.cutoutApplied
+      ? "背景を消して、作品だけを残しました。元に戻す場合は ↩ 元画像に戻す を押してください。"
+      : "作品の形をうまく見つけられなかったため、白い余白だけを整えました。");
     trackEvent("image_auto_trim_apply", { media_index: mediaIndex, has_original: mediaItemHasOriginal(item) });
   } catch (err) {
     alert("自動トリミングに失敗しました: " + err.message);
@@ -5240,6 +5698,7 @@ window.restoreOriginalForCurrentMedia = async function() {
 
     const originalDataUrl = await getOriginalImageDataUrl(item);
     item.dataUrl = originalDataUrl;
+    item.isCutout = false;
     item.autoTrimApplied = false;
     item.manuallyCropped = false;
     renderMediaPreviews();
@@ -5254,12 +5713,12 @@ window.restoreOriginalForCurrentMedia = async function() {
 window.saveCurrentCrop = function() {
   if (currentCropMediaIndex === null || !cropperInstance) return;
   const mediaIndex = currentCropMediaIndex;
-  const croppedCanvas = cropperInstance.getCroppedCanvas({ imageSmoothingEnabled: true, imageSmoothingQuality: "high", fillColor: "#ffffff" });
-  if (!croppedCanvas) { alert("トリミング結果を取得できませんでした。"); return; }
   const item = base64MediaArray[mediaIndex];
+  const croppedCanvas = cropperInstance.getCroppedCanvas({ imageSmoothingEnabled: true, imageSmoothingQuality: "high", fillColor: item.isCutout ? "transparent" : "#ffffff" });
+  if (!croppedCanvas) { alert("トリミング結果を取得できませんでした。"); return; }
   try {
     ensureOriginalDataUrl(item);
-    item.dataUrl = resizeCanvasToDataUrl(croppedCanvas);
+    item.dataUrl = item.isCutout ? transparentCanvasToDataUrl(croppedCanvas) : resizeCanvasToDataUrl(croppedCanvas);
   } catch (err) {
     alert("トリミング保存に失敗しました。画像を一度追加し直してからお試しください: " + err.message);
     return;
@@ -5278,6 +5737,8 @@ window.closeCropperDrawer = function() {
   currentCropMediaIndex = null;
 };
 
+let mediaProcessingCount = 0;
+
 async function processSelectedFiles(files) {
   if(!files.length) return;
 
@@ -5292,15 +5753,32 @@ async function processSelectedFiles(files) {
 
   const autoTrimEnabled = !!document.getElementById("autoCropToggle")?.checked;
   const newResults = [];
+  const targetMedia = base64MediaArray;
+  const submitBtn = document.getElementById("workSubmitBtn");
+  const resultContainer = document.getElementById("mediaResultContainer");
+  const status = document.createElement("p");
+  status.className = "col-span-3 text-xs text-slate-500 font-bold text-center py-3";
+  status.setAttribute("role", "status");
+  mediaProcessingCount++;
+  if (submitBtn) submitBtn.disabled = true;
   for (const file of files) {
     try {
+      status.textContent = `写真を整えています…（${files.indexOf(file) + 1} / ${files.length}）`;
+      if (resultContainer) resultContainer.appendChild(status);
+      // 計算中は画面が止まるため、先に表示を切り替える。
+      await new Promise(resolve => setTimeout(resolve, 50));
       const item = await buildMediaItemFromFile(file, autoTrimEnabled && file.type !== "application/pdf");
       newResults.push(item);
     } catch (err) {
       alert(`「${file.name}」の取り込みに失敗しました: ${err.message}`);
     }
   }
-  base64MediaArray = base64MediaArray.concat(newResults);
+  status.remove();
+  mediaProcessingCount--;
+  if (submitBtn && mediaProcessingCount === 0) submitBtn.disabled = false;
+  // 処理中に別のカプセルを開いたときは、そちらへ写真が混ざらないようにする。
+  if (base64MediaArray !== targetMedia) return;
+  base64MediaArray.push(...newResults);
   renderMediaPreviews();
   if (newResults.some(item => item.type === "image" && item.autoTrimApplied)) {
     trackEvent("image_auto_trim_on_add", { image_count: newResults.filter(item => item.type === "image").length });
@@ -5367,10 +5845,12 @@ function renderMediaPreviews() {
       previewHtml += isSolid ? `<div>${pdfCard}</div>` : pdfCard;
     } else {
       const cropBtn = canAddData() ? `<button type="button" onclick="openCropperForMedia(${index}, event)" class="absolute bottom-1.5 right-1.5 rounded-full bg-white/95 text-[10px] font-bold text-slate-600 px-2 py-1 shadow">✂</button>` : ``;
-      const statusBadge = item.autoTrimApplied
+      const statusBadge = item.autoTrimApplied && item.cutoutApplied
+        ? `<div class="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 text-white text-[9px] font-bold px-2 py-1">切り抜き</div>`
+        : item.autoTrimApplied
         ? `<div class="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 text-white text-[9px] font-bold px-2 py-1">自動</div>`
         : (mediaItemHasOriginal(item) ? `<div class="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 text-slate-600 text-[9px] font-bold px-2 py-1 shadow">元あり</div>` : ``);
-      const imageCard = `<div role="button" tabindex="0" onclick="openSelectedMediaPreview(${index}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openSelectedMediaPreview(${index}, event)" class="relative aspect-square rounded-xl overflow-hidden border w-full cursor-pointer">${removeBtn}${cropBtn}${statusBadge}<img src="${escapeHtml(getMediaSourceUrl(item))}" class="w-full h-full object-cover" alt="画像プレビュー"/><div class="absolute inset-x-1 bottom-1.5 rounded-full bg-black/55 text-white text-[9px] font-bold py-1 text-center pointer-events-none">画像を大きく見る</div></div>`;
+      const imageCard = `<div role="button" tabindex="0" onclick="openSelectedMediaPreview(${index}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openSelectedMediaPreview(${index}, event)" class="relative aspect-square rounded-xl overflow-hidden border w-full cursor-pointer">${removeBtn}${cropBtn}${statusBadge}<img src="${escapeHtml(getMediaSourceUrl(item))}" class="w-full h-full ${isCutoutMedia(item) ? "object-contain" : "object-cover"}" alt="画像プレビュー"/><div class="absolute inset-x-1 bottom-1.5 rounded-full bg-black/55 text-white text-[9px] font-bold py-1 text-center pointer-events-none">画像を大きく見る</div></div>`;
       previewHtml += isSolid ? `<div>${imageCard}${buildSolidMediaViewSelect(index, item)}</div>` : imageCard;
     }
   });
@@ -5421,6 +5901,8 @@ function renderPhotoPreviewContent(options) {
     imgEl.src = isPdf ? "" : sourceUrl;
     imgEl.alt = title;
     imgEl.classList.toggle("hidden", isPdf);
+    // 透明な部分が黒く見えないよう、切り抜き画像は白の上に表示する。
+    imgEl.style.background = isCutoutMedia(media) ? "#fff" : "";
   }
   if(pdfEl) {
     pdfEl.src = isPdf ? sourceUrl : "";
@@ -5483,7 +5965,7 @@ window.openSelectedMediaPreview = function(index, event) {
       if(e) e.stopPropagation();
       const a = document.createElement("a");
       a.href = sourceUrl;
-      a.download = result.isPdf ? "kodomocapsule.pdf" : "kodomocapsule-image.jpg";
+      a.download = result.isPdf ? "kodomocapsule.pdf" : `kodomocapsule-image${getDownloadExtension(item, sourceUrl)}`;
       a.click();
     }
   });
@@ -5494,6 +5976,10 @@ window.removeSelectedMedia = function(index, event) {
   if(event) event.stopPropagation(); base64MediaArray.splice(index, 1); renderMediaPreviews();
 };
 
+// 写真を選んでいる間に、切り抜きの準備を先に始めておく。
+["fileInput", "cameraInput"].forEach(id => document.getElementById(id).addEventListener("click", () => {
+  if (document.getElementById("autoCropToggle")?.checked) loadArtworkCutoutSession().catch(() => {});
+}));
 document.getElementById("fileInput").addEventListener("change", function(e){ processSelectedFiles(Array.from(e.target.files)); e.target.value = ""; });
 document.getElementById("cameraInput").addEventListener("change", function(e){ processSelectedFiles(Array.from(e.target.files)); e.target.value = ""; });
 
@@ -10309,7 +10795,7 @@ function renderGallery(){
           ? `<div role="button" tabindex="0" class="relative w-full h-44 bg-slate-100 border-b cursor-pointer overflow-hidden" onclick="openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)"><img src="${escapeHtml(thumbnailUrl)}" class="w-full h-full object-cover" alt="${escapeHtml(w.title || 'PDF')}のサムネイル" onerror="this.parentElement.innerHTML=buildPdfFallbackCard('PDFを見る (${currentIndex + 1}/${mediaCount})', 'タップしてプレビュー')"/><div class="absolute left-2 bottom-2 px-2 py-1 rounded-full bg-white/90 text-[10px] text-slate-600 font-extrabold shadow-sm">📄 PDFを見る (${currentIndex + 1}/${mediaCount})</div></div>`
           : `<div role="button" tabindex="0" class="w-full h-44 bg-slate-100 border-b cursor-pointer" onclick="openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)">${buildPdfFallbackCard(`PDFを見る (${currentIndex + 1}/${mediaCount})`, 'タップしてプレビュー')}</div>`;
       } else {
-        mediaPreview = `<div role="button" tabindex="0" class="relative w-full h-44 cursor-pointer border-b overflow-hidden" onclick="openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)"><img src="${escapeHtml(sourceUrl)}" class="w-full h-full object-cover" alt="${escapeHtml(w.title || '画像')}"/><div class="absolute left-2 bottom-2 px-2 py-1 rounded-full bg-black/55 text-white text-[10px] font-bold shadow-sm">画像を大きく見る</div></div>`;
+        mediaPreview = `<div role="button" tabindex="0" class="relative w-full h-44 cursor-pointer border-b overflow-hidden" onclick="openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openPhotoPreview('${escapeJsArg(w.id)}', ${currentIndex}, event)"><img src="${escapeHtml(sourceUrl)}" class="w-full h-full ${isCutoutMedia(activeMedia) ? "object-contain p-2" : "object-cover"}" alt="${escapeHtml(w.title || '画像')}"/><div class="absolute left-2 bottom-2 px-2 py-1 rounded-full bg-black/55 text-white text-[10px] font-bold shadow-sm">画像を大きく見る</div></div>`;
         mediaDownloadButton = `<button onclick="downloadWorkMedia('${escapeJsArg(w.id)}', ${currentIndex}, event)" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 text-slate-700 text-sm font-bold shadow backdrop-blur hover:bg-white z-10" title="写真をダウンロード">⬇</button>`;
       }
     } else {
