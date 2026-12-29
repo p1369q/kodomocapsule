@@ -188,6 +188,20 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
 
 .auth-hero-title{font-size:clamp(2.05rem,9vw,3.45rem);line-height:1.12;overflow-wrap:normal;word-break:normal;}
 .auth-hero-nowrap{white-space:nowrap;}
+@media (max-width:639.98px){
+  #authGatescreen .auth-hero-title-wide,#authGatescreen .auth-panel-decoration{display:none;}
+  #authGatescreen #authGateLayout{gap:22px;}
+}
+@media (min-width:640px){
+  #authGatescreen h1.auth-hero-title-wide{font-size:clamp(2.05rem,6.4vw,3.2rem);}
+}
+@media (min-width:1024px){
+  #authGatescreen h1.auth-hero-title-wide{font-size:clamp(2.05rem,3.4vw,2.6rem);}
+  #authGateLayout{grid-template-rows:auto 1fr;row-gap:24px;}
+  #authHeroCopy{grid-area:1 / 1;}
+  #authHeroDetails{grid-area:2 / 1;align-self:start;}
+  #authGatePanelWrap{grid-area:1 / 2 / span 2;}
+}
 @media (max-width:640px){
   html,body{overflow-x:hidden;}
   #authGatescreen{overflow-x:hidden;}
@@ -196,7 +210,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
   #authHeroCopy,#authGateLayout,#authGatePanelWrap{min-width:0;max-width:100%;}
 }
 
-#authGatescreen.setup-mode #authHeroCopy{display:none;}
+#authGatescreen.setup-mode #authHeroCopy,#authGatescreen.setup-mode #authHeroDetails{display:none;}
 #authGatescreen.setup-mode #authGateLayout{display:flex;justify-content:center;align-items:center;}
 #authGatescreen.setup-mode #authGatePanelWrap{width:min(640px,100%);}
 .app-logo-title{font-size:clamp(.86rem,3.8vw,1.25rem);max-width:42vw;}
@@ -854,73 +868,20 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="auth-hero-nowrap">子どもの作品を、</span><br>
           <span class="auth-hero-nowrap">家族の<span class="text-[#ff6b6b]">成長記録</span>に。</span>
         </h1>
-        <h1 class="auth-hero-title hidden sm:block font-extrabold tracking-tight text-[#253047]">
+        <h1 class="auth-hero-title auth-hero-title-wide font-extrabold tracking-tight text-[#253047]">
           <span class="auth-hero-nowrap">子どもの作品・プリントを、</span><br>
           <span class="auth-hero-nowrap"><span class="text-[#ff6b6b]">成長の記録</span>として家族で。</span>
         </h1>
         <p class="mt-5 text-sm sm:text-base text-slate-600 leading-8 max-w-xl max-w-full break-words">
           子どもの作品、捨てられない問題。写真で残して、年齢ごとに整理。<strong class="text-slate-800">家族で見返せるWebサービス</strong>です。まずは登録なしで雰囲気を見てから、無料で保存をはじめられます。
         </p>
-
-        <div class="mt-6 grid grid-cols-1 sm:grid-cols-4 gap-3 max-w-3xl max-w-full min-w-0">
-          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
-            <div class="text-xl mb-2">🧺</div>
-            <div class="text-xs font-extrabold text-slate-800">作品を残す</div>
-            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">絵・工作・写真を、年齢と一緒に保存。</p>
-          </div>
-          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
-            <div class="text-xl mb-2">🎂</div>
-            <div class="text-xs font-extrabold text-slate-800">プリントも整理</div>
-            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">テストや園のおたより、PDFもまとめて管理。</p>
-          </div>
-          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
-            <div class="text-xl mb-2">👨‍👩‍👧</div>
-            <div class="text-xs font-extrabold text-slate-800">家族で共有</div>
-            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">家族カプセルで、成長の記録を一緒に見返せます。</p>
-          </div>
-          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
-            <svg class="icon-inline-svg icon-24 mb-2" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><use href="#icon-creeper"></use></svg>
-            <div class="text-xs font-extrabold text-slate-800">Minecraftで楽しむ</div>
-            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">作品をMinecraftの壁に飾れる .mcaddon 保存にも対応。</p>
-          </div>
-        </div>
-
-        <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-semibold text-slate-500 max-w-full break-words">
-          <span>✓ 写真・PDF・複数枚対応</span>
-          <span>✓ 年齢別ギャラリー</span>
-          <span>✓ 家族で共有</span>
-          <span>✓ Minecraft .mcaddon保存にも対応</span>
-          <span>✓ サンプル体験</span>
-        </div>
-        <div class="mt-7 max-w-3xl max-w-full bg-white/75 border border-white rounded-3xl p-4 sm:p-5 shadow-sm">
-          <div class="text-[10px] font-bold tracking-widest text-[#e55b5b] mb-2">FAQ</div>
-          <h2 class="text-base sm:text-lg font-extrabold text-[#253047] mb-3">よくある不安</h2>
-          <div class="grid sm:grid-cols-2 gap-3 text-xs leading-relaxed">
-            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
-              <div class="font-extrabold text-slate-800">無料で使えますか？</div>
-              <p class="text-slate-500 mt-1">登録なしのサンプル体験と、Googleログイン後の無料スタートに対応しています。</p>
-            </div>
-            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
-              <div class="font-extrabold text-slate-800">写真やPDFは誰に見えますか？</div>
-              <p class="text-slate-500 mt-1">基本は自分のカプセル内で管理します。家族共有は招待・承認した相手に限定できます。</p>
-            </div>
-            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
-              <div class="font-extrabold text-slate-800">家族と共有できますか？</div>
-              <p class="text-slate-500 mt-1">家族カプセルで共有できます。閲覧のみなど、権限を分けた使い方もできます。</p>
-            </div>
-            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
-              <div class="font-extrabold text-slate-800">保存したデータは削除できますか？</div>
-              <p class="text-slate-500 mt-1">ゴミ箱やアカウント削除に対応し、不要になったデータを整理できます。</p>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div id="authGatePanelWrap" class="min-w-0 max-w-full">
         <div class="relative bg-white/90 backdrop-blur border border-white rounded-[2rem] p-4 sm:p-5 shadow-[0_18px_50px_rgba(71,85,105,.12)]">
           <div class="text-center mb-4">
-            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-rose-50 text-2xl mb-3">🧺</div>
-            <div class="text-[10px] font-bold tracking-widest text-[#e55b5b] mb-1">START</div>
+            <div class="auth-panel-decoration inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-rose-50 text-2xl mb-3">🧺</div>
+            <div class="auth-panel-decoration text-[10px] font-bold tracking-widest text-[#e55b5b] mb-1">START</div>
             <h2 class="text-xl font-extrabold text-[#253047]">まずは安心してお試しください</h2>
             <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">登録なしの体験を優先できます。保存をはじめる時だけGoogleアカウントでログインします。</p>
           </div>
@@ -1052,6 +1013,61 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <button onclick="openLegalModal('contact')" class="hover:text-[#ff6b6b] underline underline-offset-2">お問い合わせ</button>
         </div>
       </div>
+
+      <div id="authHeroDetails" class="text-left min-w-0 max-w-full">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 max-w-3xl max-w-full min-w-0">
+          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
+            <div class="text-xl mb-2">🧺</div>
+            <div class="text-xs font-extrabold text-slate-800">作品を残す</div>
+            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">絵・工作・写真を、年齢と一緒に保存。</p>
+          </div>
+          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
+            <div class="text-xl mb-2">🎂</div>
+            <div class="text-xs font-extrabold text-slate-800">プリントも整理</div>
+            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">テストや園のおたより、PDFもまとめて管理。</p>
+          </div>
+          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
+            <div class="text-xl mb-2">👨‍👩‍👧</div>
+            <div class="text-xs font-extrabold text-slate-800">家族で共有</div>
+            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">家族カプセルで、成長の記録を一緒に見返せます。</p>
+          </div>
+          <div class="bg-white/70 border border-white rounded-2xl p-4 shadow-sm min-w-0 break-words">
+            <svg class="icon-inline-svg icon-24 mb-2" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><use href="#icon-creeper"></use></svg>
+            <div class="text-xs font-extrabold text-slate-800">Minecraftで楽しむ</div>
+            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">作品をMinecraftの壁に飾れる .mcaddon 保存にも対応。</p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-semibold text-slate-500 max-w-full break-words">
+          <span>✓ 写真・PDF・複数枚対応</span>
+          <span>✓ 年齢別ギャラリー</span>
+          <span>✓ 家族で共有</span>
+          <span>✓ Minecraft .mcaddon保存にも対応</span>
+          <span>✓ サンプル体験</span>
+        </div>
+        <div class="mt-7 max-w-3xl max-w-full bg-white/75 border border-white rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="text-[10px] font-bold tracking-widest text-[#e55b5b] mb-2">FAQ</div>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#253047] mb-3">よくある不安</h2>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs leading-relaxed">
+            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
+              <div class="font-extrabold text-slate-800">無料で使えますか？</div>
+              <p class="text-slate-500 mt-1">登録なしのサンプル体験と、Googleログイン後の無料スタートに対応しています。</p>
+            </div>
+            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
+              <div class="font-extrabold text-slate-800">写真やPDFは誰に見えますか？</div>
+              <p class="text-slate-500 mt-1">基本は自分のカプセル内で管理します。家族共有は招待・承認した相手に限定できます。</p>
+            </div>
+            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
+              <div class="font-extrabold text-slate-800">家族と共有できますか？</div>
+              <p class="text-slate-500 mt-1">家族カプセルで共有できます。閲覧のみなど、権限を分けた使い方もできます。</p>
+            </div>
+            <div class="rounded-2xl bg-white/80 border border-rose-50 p-3">
+              <div class="font-extrabold text-slate-800">保存したデータは削除できますか？</div>
+              <p class="text-slate-500 mt-1">ゴミ箱やアカウント削除に対応し、不要になったデータを整理できます。</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1107,7 +1123,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v322</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v323</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -2241,7 +2257,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v322",
+        app_version: "v323",
         is_guest_mode: isGuestMode,
         ...params
       });
