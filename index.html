@@ -1107,7 +1107,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v321</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v322</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1367,7 +1367,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <input id="autoCropToggle" type="checkbox" checked class="accent-[#ff6b6b]">
           <span><strong class="text-slate-700">自動トリミング</strong>を使う（机や床などの背景を消して、作品だけを残します）</span>
         </label>
-        <p class="text-[10px] text-slate-400 leading-relaxed">工作などは、先に上の「立体」を選ぶと形に沿って切り抜きます。追加したあと、各画像の <span class="font-bold">✂</span> から調整や、元の写真に戻すこともできます。PDFはそのまま保存されます。</p>
+        <p class="text-[10px] text-slate-400 leading-relaxed">工作などは、先に上の「立体」を選ぶと形に沿って切り抜きます。登録済みの写真も、写真の下の「✨ 背景を消す」で切り抜けます。元の写真にも戻せます。PDFはそのまま保存されます。</p>
         <div id="mediaResultContainer" class="grid grid-cols-3 gap-2 mt-4"></div>
       </div>
       <button type="submit" id="workSubmitBtn" class="w-full py-4 rounded-2xl text-white font-bold text-base bg-[#ff6b6b] hover:bg-[#ff5252] shadow-lg shadow-rose-900/10 transition">この内容でカプセルを保存</button>
@@ -2241,7 +2241,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v321",
+        app_version: "v322",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -5117,7 +5117,7 @@ async function findArtworkMask(canvas) {
   const mask = cleanArtworkMask(rough, size, size);
   let area = 0;
   for (const v of mask) area += v;
-  return { mask, pixels, width: size, height: size, areaRatio: area / total, unsureRatio: unsure / Math.max(1, sure) };
+  return { mask, score, pixels, width: size, height: size, areaRatio: area / total, unsureRatio: unsure / Math.max(1, sure) };
 }
 
 // 小さなゴミを消し、作品の内側にあいた穴を埋める。
@@ -5425,7 +5425,8 @@ function restoreMissingArtworkParts(found) {
 
 // 平面作品は紙全体が見つかったときだけ切り抜く(絵の一部だけが残る事故を防ぐ)。
 // allowShape は、立体作品か、利用者が自分で「自動トリミング」を押したときに true。
-async function cutOutArtworkCanvas(canvas, { isSolid = false, allowShape = false } = {}) {
+// isRequested は利用者が自分で押したときに true。結果をその場で見て戻せるので、少し迷う写真でも試す。
+async function cutOutArtworkCanvas(canvas, { isSolid = false, allowShape = false, isRequested = false } = {}) {
   if (Math.min(canvas.width, canvas.height) < 60) return null;
   const found = await findArtworkMask(canvas);
   if (found.areaRatio < 0.03 || found.areaRatio > 0.97) return null;
@@ -5443,8 +5444,10 @@ async function cutOutArtworkCanvas(canvas, { isSolid = false, allowShape = false
   }
   if (!isPaper && !allowShape) return null;
   // 背景に柄や物があるときは、形にはっきり自信があるときだけ切り抜く。
+  // 欠けを防ぐため、作品かどうか迷う部分も残す側に入れる。
+  if (!isPaper) found.mask = cleanArtworkMask(Uint8Array.from(found.score, v => v >= 0.2 ? 1 : 0), found.width, found.height);
   const isPlain = !isPaper && restoreMissingArtworkParts(found);
-  if (found.unsureRatio > (isPlain ? 0.35 : 0.09)) return null;
+  if (found.unsureRatio > (isPlain || isRequested ? 0.35 : 0.09)) return null;
   const erased = eraseArtworkBackground(scaleCanvasToEdge(canvas, 1200), found);
   return erased ? { canvas: erased, isTransparent: true } : null;
 }
@@ -5471,7 +5474,7 @@ async function prepareImageDataUrl(sourceDataUrl, useAutoTrim = true, allowShape
   if (useAutoTrim) {
     try {
       const isSolid = getArtworkShapeValue() === "solid";
-      const cutout = await cutOutArtworkCanvas(canvas, { isSolid, allowShape: allowShape || isSolid });
+      const cutout = await cutOutArtworkCanvas(canvas, { isSolid, allowShape: allowShape || isSolid, isRequested: allowShape });
       if (cutout) {
         return {
           dataUrl: cutout.isTransparent ? transparentCanvasToDataUrl(cutout.canvas) : resizeCanvasToDataUrl(cutout.canvas),
@@ -5559,7 +5562,9 @@ async function uploadMediaItemForWork(item, artworkId, index) {
   }
 
   let originalUrl = item.originalUrl || null;
-  if (typeof item.originalDataUrl === "string" && item.originalDataUrl.startsWith("data:")) {
+  // 元画像がすでに保存されているときは、同じものを重ねて保存しない。
+  const isOriginalStored = typeof originalUrl === "string" && originalUrl.startsWith("http");
+  if (!isOriginalStored && typeof item.originalDataUrl === "string" && item.originalDataUrl.startsWith("data:")) {
     const originalPath = `families/${currentSession.familyId}/artworks/${artworkId}/original_${Date.now()}_${index}.jpg`;
     const originalRef = ref(storage, originalPath);
     await uploadString(originalRef, item.originalDataUrl, "data_url");
@@ -5614,6 +5619,64 @@ function ensureOriginalDataUrl(item) {
   return item;
 }
 
+// 元画像の記録がない古い写真は、いま保存されている写真を元画像として残し、いつでも戻せるようにする。
+function keepSavedImageAsOriginal(item) {
+  if (mediaItemHasOriginal(item)) return;
+  if (typeof item.dataUrl === "string" && !item.dataUrl.startsWith("data:")) item.originalUrl = item.dataUrl;
+}
+
+async function runMediaAction(index, event, action) {
+  if (event) event.stopPropagation();
+  if (!canAddData()) { alert("この家族グループでは、あなたの権限では画像編集できません。"); return; }
+  const targetMedia = base64MediaArray;
+  const item = targetMedia[index];
+  if (!item || item.type !== "image" || mediaProcessingCount > 0) return;
+  const button = event?.currentTarget;
+  const submitBtn = document.getElementById("workSubmitBtn");
+  mediaProcessingCount++;
+  if (submitBtn) submitBtn.disabled = true;
+  if (button) { button.disabled = true; button.innerText = "処理中…"; }
+  let message = "";
+  try {
+    // 計算中は画面が止まるため、先に表示を切り替える。
+    await new Promise(resolve => setTimeout(resolve, 50));
+    message = await action(item);
+  } catch (err) {
+    message = "うまくできませんでした。写真はそのままです。\n" + err.message;
+  }
+  mediaProcessingCount--;
+  if (submitBtn && mediaProcessingCount === 0) submitBtn.disabled = false;
+  if (base64MediaArray !== targetMedia) return;
+  renderMediaPreviews();
+  if (message) alert(message);
+}
+
+// 登録済みの写真でも、見えている写真から背景を消す。見つけられないときは何も変えない。
+window.removeMediaBackground = function(index, event) {
+  return runMediaAction(index, event, async item => {
+    let sourceDataUrl = getCurrentImageDataUrl(item);
+    if (sourceDataUrl.startsWith("http")) {
+      const response = await fetch(sourceDataUrl, { mode: "cors", credentials: "omit" });
+      if (!response.ok) throw new Error("画像の取得に失敗しました");
+      sourceDataUrl = await blobToDataUrl(await response.blob());
+    }
+    const processed = await prepareImageDataUrl(sourceDataUrl, true, true);
+    trackEvent("image_background_remove", { media_index: index, success: processed.cutoutApplied });
+    if (!processed.cutoutApplied) return "作品の形をうまく見つけられませんでした。写真はそのままです。\n写真の ✂ で作品のまわりだけに切り取ってから、もう一度お試しください。";
+    keepSavedImageAsOriginal(item);
+    Object.assign(item, processed, { autoTrimApplied: true, manuallyCropped: false });
+    return "背景を消しました。欠けたところがあれば「↩ 元に戻す」で戻せます。\n下の「この内容でカプセルを保存」を押すと反映されます。";
+  });
+};
+
+window.restoreMediaOriginal = function(index, event) {
+  return runMediaAction(index, event, async item => {
+    const originalDataUrl = await getOriginalImageDataUrl(item);
+    Object.assign(item, { dataUrl: originalDataUrl, isCutout: false, cutoutApplied: false, autoTrimApplied: false, manuallyCropped: false });
+    return "元の写真に戻しました。\n下の「この内容でカプセルを保存」を押すと反映されます。";
+  });
+};
+
 window.openCropperForMedia = async function(index, event) {
   if (event) event.stopPropagation();
   if (!canAddData()) { alert("この家族グループでは、あなたの権限では画像編集できません。"); return; }
@@ -5621,6 +5684,7 @@ window.openCropperForMedia = async function(index, event) {
   if (!item || item.type !== "image") return;
   try {
     currentCropMediaIndex = index;
+    keepSavedImageAsOriginal(item);
 
     let currentDataUrl = getCurrentImageDataUrl(item);
     if (typeof currentDataUrl === "string" && currentDataUrl.startsWith("http")) {
@@ -5835,7 +5899,7 @@ function renderMediaPreviews() {
   let previewHtml = "";
   const isSolid = getArtworkShapeValue() === "solid";
   base64MediaArray.forEach((item, index) => {
-    const removeBtn = `<button type="button" onclick="removeSelectedMedia(${index}, event)" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow z-10">✕</button>`;
+    const removeBtn = `<button type="button" onclick="removeSelectedMedia(${index}, event)" aria-label="この写真を外す" class="absolute top-1 right-1 w-7 h-7 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center shadow z-10">✕</button>`;
     if(isPdfMedia(item)) {
       const thumbnailUrl = getPdfThumbnailUrl(item);
       const thumbHtml = thumbnailUrl
@@ -5844,14 +5908,18 @@ function renderMediaPreviews() {
       const pdfCard = `<div role="button" tabindex="0" onclick="openSelectedMediaPreview(${index}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openSelectedMediaPreview(${index}, event)" class="relative aspect-square rounded-xl border bg-slate-100 overflow-hidden text-center shadow-inner w-full cursor-pointer">${removeBtn}${thumbHtml}</div>`;
       previewHtml += isSolid ? `<div>${pdfCard}</div>` : pdfCard;
     } else {
-      const cropBtn = canAddData() ? `<button type="button" onclick="openCropperForMedia(${index}, event)" class="absolute bottom-1.5 right-1.5 rounded-full bg-white/95 text-[10px] font-bold text-slate-600 px-2 py-1 shadow">✂</button>` : ``;
+      const cropBtn = canAddData() ? `<button type="button" onclick="openCropperForMedia(${index}, event)" aria-label="トリミング" class="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-white/95 text-sm font-bold text-slate-600 flex items-center justify-center shadow z-10">✂</button>` : ``;
       const statusBadge = item.autoTrimApplied && item.cutoutApplied
-        ? `<div class="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 text-white text-[9px] font-bold px-2 py-1">切り抜き</div>`
+        ? `<div class="absolute top-1 left-1 rounded-full bg-black/65 text-white text-[9px] font-bold px-2 py-1">切り抜き</div>`
         : item.autoTrimApplied
-        ? `<div class="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 text-white text-[9px] font-bold px-2 py-1">自動</div>`
-        : (mediaItemHasOriginal(item) ? `<div class="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 text-slate-600 text-[9px] font-bold px-2 py-1 shadow">元あり</div>` : ``);
-      const imageCard = `<div role="button" tabindex="0" onclick="openSelectedMediaPreview(${index}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openSelectedMediaPreview(${index}, event)" class="relative aspect-square rounded-xl overflow-hidden border w-full cursor-pointer">${removeBtn}${cropBtn}${statusBadge}<img src="${escapeHtml(getMediaSourceUrl(item))}" class="w-full h-full ${isCutoutMedia(item) ? "object-contain" : "object-cover"}" alt="画像プレビュー"/><div class="absolute inset-x-1 bottom-1.5 rounded-full bg-black/55 text-white text-[9px] font-bold py-1 text-center pointer-events-none">画像を大きく見る</div></div>`;
-      previewHtml += isSolid ? `<div>${imageCard}${buildSolidMediaViewSelect(index, item)}</div>` : imageCard;
+        ? `<div class="absolute top-1 left-1 rounded-full bg-black/65 text-white text-[9px] font-bold px-2 py-1">自動</div>`
+        : (mediaItemHasOriginal(item) ? `<div class="absolute top-1 left-1 rounded-full bg-white/90 text-slate-600 text-[9px] font-bold px-2 py-1 shadow">元あり</div>` : ``);
+      const imageCard = `<div role="button" tabindex="0" onclick="openSelectedMediaPreview(${index}, event)" onkeydown="if(event.key === 'Enter' || event.key === ' ') openSelectedMediaPreview(${index}, event)" class="relative aspect-square rounded-xl overflow-hidden border w-full cursor-pointer">${removeBtn}${cropBtn}${statusBadge}<img src="${escapeHtml(getMediaSourceUrl(item))}" class="w-full h-full ${isCutoutMedia(item) ? "object-contain" : "object-cover"}" alt="画像プレビュー"/><div class="absolute bottom-1.5 left-1 rounded-full bg-black/55 text-white text-[9px] font-bold px-2 py-1 pointer-events-none">🔍 拡大</div></div>`;
+      const canRestore = (item.cutoutApplied || isCutoutMedia(item)) && mediaItemHasOriginal(item);
+      const cutoutBtn = canAddData()
+        ? `<button type="button" onclick="${canRestore ? "restoreMediaOriginal" : "removeMediaBackground"}(${index}, event)" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white py-2 text-[10px] font-bold text-slate-600">${canRestore ? "↩ 元に戻す" : "✨ 背景を消す"}</button>`
+        : "";
+      previewHtml += `<div>${imageCard}${cutoutBtn}${isSolid ? buildSolidMediaViewSelect(index, item) : ""}</div>`;
     }
   });
   document.getElementById("mediaResultContainer").innerHTML = previewHtml;
