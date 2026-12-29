@@ -1123,7 +1123,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v323</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v324</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1810,6 +1810,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
                 <button id="minecraftWallSize2x3Btn" type="button" class="minecraft-mode-chip">大きめ縦 2×3</button>
                 <button id="minecraftWallSize3x2Btn" type="button" class="minecraft-mode-chip">大きめ横 3×2</button>
                 <button id="minecraftWallSize4x3Btn" type="button" class="minecraft-mode-chip">大きめ 4×3</button>
+                <button id="minecraftWallSize3x4Btn" type="button" class="minecraft-mode-chip">大きめ縦 3×4</button>
                 <button id="minecraftWallSize3x3Btn" type="button" class="minecraft-mode-chip">大きめ正方形 3×3</button>
                 <button id="minecraftWallSize4x4Btn" type="button" class="minecraft-mode-chip">特大正方形 4×4</button>
               </div>
@@ -2257,7 +2258,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v323",
+        app_version: "v324",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -6770,6 +6771,7 @@ function getMinecraftWallSizeOptions() {
     "2x3": { label: "大きめ縦 2×3", blocksX: 2, blocksY: 3 },
     "3x2": { label: "大きめ横 3×2", blocksX: 3, blocksY: 2 },
     "4x3": { label: "大きめ 4×3", blocksX: 4, blocksY: 3 },
+    "3x4": { label: "大きめ縦 3×4", blocksX: 3, blocksY: 4 },
     "3x3": { label: "大きめ正方形 3×3", blocksX: 3, blocksY: 3 },
     "4x4": { label: "特大正方形 4×4", blocksX: 4, blocksY: 4 }
   };
@@ -6778,16 +6780,66 @@ function getMinecraftWallSizeOptions() {
 function resolveMinecraftWallSizeKey(spriteCanvas = currentMinecraftSpriteCanvas) {
   if (currentMinecraftWallSizeSelection !== "auto") return getMinecraftWallSizeOptions()[currentMinecraftWallSizeSelection] ? currentMinecraftWallSizeSelection : "1x1";
   const ratio = Number(currentMinecraftWallAutoAspectRatio) || ((spriteCanvas?.width || 1) / Math.max(1, spriteCanvas?.height || 1));
-  if (ratio < 0.72) return "1x2";
-  if (ratio < 0.92) return "2x3";
-  if (ratio <= 1.12) {
-    const textureSize = Number(currentMinecraftResolvedTextureSize) || Math.max(spriteCanvas?.width || 0, spriteCanvas?.height || 0);
-    if (textureSize >= 512) return "4x4";
-    if (textureSize >= 256) return "3x3";
-    return "2x2";
+  const textureSize = Number(currentMinecraftResolvedTextureSize) || Math.max(spriteCanvas?.width || 0, spriteCanvas?.height || 0);
+  const squareKey = textureSize >= 512 ? "4x4" : (textureSize >= 256 ? "3x3" : "2x2");
+  // v324: 額縁の内側の縦横比が作品にいちばん近いサイズを選び、余白を小さくする。
+  const options = getMinecraftWallSizeOptions();
+  const mismatch = key => {
+    const opening = getMinecraftWallFrameMetrics(options[key]);
+    return Math.abs(Math.log(ratio / (opening.openingX / opening.openingY)));
+  };
+  return [squareKey, "3x4", "4x3", "2x3", "3x2", "1x2", "2x1"]
+    .reduce((best, key) => (mismatch(key) < mismatch(best) ? key : best));
+}
+
+// v324: プレビューと .mcaddon で同じ額縁の太さ・余白を使う（単位はブロック）。
+function getMinecraftWallFrameMetrics(wallMeta) {
+  const blocksX = wallMeta?.blocksX || 1;
+  const blocksY = wallMeta?.blocksY || 1;
+  const base = Math.min(blocksX, blocksY);
+  const frame = base * 0.11;
+  const mat = base * (currentMinecraftFrameStyleSelection === "museum" ? 0.08 : 0.03);
+  return { blocksX, blocksY, frame, mat, openingX: blocksX - (frame + mat) * 2, openingY: blocksY - (frame + mat) * 2 };
+}
+
+// v324: 作品の縦横比を保ったまま額縁に収めた「正面の絵」を作る。余った所は台紙の色で埋める。
+function buildMinecraftWallFrontCanvas(spriteCanvas) {
+  const metrics = getMinecraftWallFrameMetrics(getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection, spriteCanvas));
+  const { blocksX, blocksY, frame } = metrics;
+  const blocksPerPixel = Math.min(metrics.openingX / spriteCanvas.width, metrics.openingY / spriteCanvas.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(blocksX / blocksPerPixel));
+  canvas.height = Math.max(1, Math.round(blocksY / blocksPerPixel));
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const frameMeta = getMinecraftFrameStyleMeta();
+  const framePx = Math.max(3, Math.round(frame / blocksPerPixel));
+  const fillInset = (color, inset) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(inset, inset, canvas.width - inset * 2, canvas.height - inset * 2);
+  };
+  const innerInset = Math.max(2, Math.round(framePx * 0.8));
+  fillInset(frameMeta.outer, 0);
+  fillInset(frameMeta.middle, Math.max(1, Math.round(framePx * 0.4)));
+  fillInset(frameMeta.inner, innerInset);
+  if (currentMinecraftFrameStyleSelection === "pop") {
+    ctx.fillStyle = "rgba(250,204,21,0.85)";
+    ctx.fillRect(innerInset, innerInset, canvas.width - innerInset * 2, framePx - innerInset);
   }
-  if (ratio <= 1.55) return "4x3";
-  return "3x2";
+  fillInset(frameMeta.mat, framePx);
+  ctx.drawImage(spriteCanvas, Math.round((canvas.width - spriteCanvas.width) / 2), Math.round((canvas.height - spriteCanvas.height) / 2));
+  return canvas;
+}
+
+// v324: 正面・側面・背面を1枚のテクスチャに並べる位置。画像と形状データの両方で使う。
+function getMinecraftWallAtlasLayout(frontCanvas) {
+  const front = { x: 0, y: 0, w: frontCanvas.width, h: frontCanvas.height };
+  const tile = Math.max(16, Math.round(Math.min(front.w, front.h) * 0.25));
+  const side = { x: front.w, y: 0, w: tile, h: tile };
+  const back = { x: front.w, y: tile, w: tile, h: tile };
+  let size = 64;
+  while (size < Math.max(front.w + tile, front.h, tile * 2)) size *= 2;
+  return { size, front, side, back };
 }
 
 function getMinecraftWallSizeMeta(key = currentMinecraftWallSizeSelection, spriteCanvas = currentMinecraftSpriteCanvas) {
@@ -7008,6 +7060,8 @@ function setMinecraftAddonStyleSelection(mode = "wall") {
   if (!MINECRAFT_MOB_BETA_PUBLIC_ENABLED) mode = "wall";
   currentMinecraftAddonStyleSelection = ["wall", "voxel"].includes(mode) ? mode : "wall";
   updateMinecraftAddonStyleUi();
+  // v324: 壁画用と立体作品では元にする絵が違うため、切り替えたら作り直す。
+  if (MINECRAFT_MOB_BETA_PUBLIC_ENABLED && currentMinecraftPreviewTarget?.sourceUrl) drawMinecraftPixelPreview(currentMinecraftPreviewTarget.sourceUrl);
 }
 
 
@@ -7588,14 +7642,14 @@ function detectMinecraftPreviewMode(pixels, bgR, bgG, bgB) {
   return (colorfulRatio < 0.16 && darkRatio > 0.16) ? "line" : "color";
 }
 
-function buildLineArtSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, style = "fidelity", spriteSize = currentMinecraftResolvedTextureSize || 128) {
+function buildLineArtSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, style = "fidelity", spriteSize = currentMinecraftResolvedTextureSize || 128, keepWholeArt = false) {
   const styleConfig = getMinecraftStyleConfig(style, "line");
   const lineConfig = getMinecraftLineProcessingConfig(currentMinecraftPencilMode, currentMinecraftPencilOptions);
   const spriteCanvas = document.createElement("canvas");
   spriteCanvas.width = spriteSize;
   spriteCanvas.height = spriteSize;
   const spriteCtx = spriteCanvas.getContext("2d", { willReadFrequently: true });
-  const innerSize = Math.round(spriteSize * 0.94);
+  const innerSize = keepWholeArt ? spriteSize : Math.round(spriteSize * 0.94);
   const scale = Math.min(innerSize / srcW, innerSize / srcH);
   const drawW = srcW * scale;
   const drawH = srcH * scale;
@@ -7755,18 +7809,29 @@ function buildLineArtSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB,
   }
 
   spriteCtx.putImageData(imageData, 0, 0);
-  return spriteCanvas;
+  return keepWholeArt ? cropMinecraftSpriteToArt(spriteCanvas, drawX, drawY, drawW, drawH) : spriteCanvas;
 }
 
-function buildColorSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, style = "fidelity", spriteSize = currentMinecraftResolvedTextureSize || 128) {
+function cropMinecraftSpriteToArt(spriteCanvas, drawX, drawY, drawW, drawH) {
+  const x = Math.max(0, Math.round(drawX));
+  const y = Math.max(0, Math.round(drawY));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.min(spriteCanvas.width - x, Math.round(drawW)));
+  canvas.height = Math.max(1, Math.min(spriteCanvas.height - y, Math.round(drawH)));
+  canvas.getContext("2d").drawImage(spriteCanvas, -x, -y);
+  return canvas;
+}
+
+function buildColorSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, style = "fidelity", spriteSize = currentMinecraftResolvedTextureSize || 128, keepWholeArt = false) {
   const config = getMinecraftStyleConfig(style, "color");
   const spriteCanvas = document.createElement("canvas");
   spriteCanvas.width = spriteSize;
   spriteCanvas.height = spriteSize;
   const spriteCtx = spriteCanvas.getContext("2d", { willReadFrequently: true });
-  const innerSize = Math.round(spriteSize * 0.92);
+  // v324: 壁画用（keepWholeArt）は紙の色も端も残し、作品全体をそのまま使う。
+  const innerSize = keepWholeArt ? spriteSize : Math.round(spriteSize * 0.92);
   const aspectRatio = srcW / Math.max(1, srcH);
-  const useCoverFit = aspectRatio > 1.35 || aspectRatio < 0.74;
+  const useCoverFit = !keepWholeArt && (aspectRatio > 1.35 || aspectRatio < 0.74);
   const scale = useCoverFit
     ? Math.max(innerSize / srcW, innerSize / srcH)
     : Math.min(innerSize / srcW, innerSize / srcH);
@@ -7790,7 +7855,7 @@ function buildColorSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, s
     const b = data[i + 2];
     const distance = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
     const brightness = (r + g + b) / 3;
-    if (a < 18 || (distance < 42 && brightness > 212)) {
+    if (a < 18 || (!keepWholeArt && distance < 42 && brightness > 212)) {
       data[i] = 0;
       data[i + 1] = 0;
       data[i + 2] = 0;
@@ -7817,6 +7882,12 @@ function buildColorSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, s
 
   applyMinecraftDither(imageData, mask, spriteSize, style);
 
+  // v324: 紙を残すと陰影の境目が四角く見えるため、壁画用では付けない。
+  if (keepWholeArt) {
+    spriteCtx.putImageData(imageData, 0, 0);
+    return cropMinecraftSpriteToArt(spriteCanvas, drawX, drawY, drawW, drawH);
+  }
+
   for (let y = 0; y < spriteSize; y++) {
     for (let x = 0; x < spriteSize; x++) {
       const idx = (y * spriteSize + x) * 4;
@@ -7836,42 +7907,31 @@ function buildColorSprite(sourceCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, s
 }
 
 function drawMinecraftWallPreview(ctx, canvas, spriteCanvas) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const wallTile = 32;
-  for (let y = 0; y < canvas.height; y += wallTile) {
-    for (let x = 0; x < canvas.width; x += wallTile) {
-      ctx.fillStyle = ((x / wallTile + y / wallTile) % 2 === 0) ? "#e7ddc5" : "#ddd1b7";
-      ctx.fillRect(x, y, wallTile, wallTile);
-    }
-  }
+  // v324: 表示枠と同じ形で描き、画面幅によって作品が伸び縮みして見えないようにする。
+  const pixelRatio = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = Math.round((canvas.clientWidth || 320) * pixelRatio);
+  canvas.height = Math.round((canvas.clientHeight || 320) * pixelRatio);
+  const frontCanvas = buildMinecraftWallFrontCanvas(spriteCanvas);
   const wallMeta = getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection, spriteCanvas);
-  const maxW = canvas.width * 0.74;
-  const maxH = canvas.height * 0.68;
-  const wallRatio = wallMeta.blocksX / Math.max(1, wallMeta.blocksY);
-  let frameW = maxW;
-  let frameH = frameW / wallRatio;
-  if (frameH > maxH) { frameH = maxH; frameW = frameH * wallRatio; }
-  const frameSize = Math.round(Math.min(frameW, frameH));
+  // 壁の1マス＝Minecraftの1ブロック。選んだサイズの大きさがそのまま分かる。
+  const block = Math.min(canvas.width * 0.86 / wallMeta.blocksX, canvas.height * 0.86 / wallMeta.blocksY, canvas.height / 2.6);
+  const frameW = block * wallMeta.blocksX;
+  const frameH = block * wallMeta.blocksY;
   const fx = Math.round((canvas.width - frameW) / 2);
   const fy = Math.round((canvas.height - frameH) / 2);
-  const frameMeta = getMinecraftFrameStyleMeta();
-  ctx.fillStyle = frameMeta.outer;
-  ctx.fillRect(fx, fy, Math.round(frameW), Math.round(frameH));
-  ctx.fillStyle = frameMeta.middle;
-  ctx.fillRect(fx + 10, fy + 10, Math.round(frameW) - 20, Math.round(frameH) - 20);
-  ctx.fillStyle = frameMeta.inner;
-  ctx.fillRect(fx + 18, fy + 18, Math.round(frameW) - 36, Math.round(frameH) - 36);
-  if (currentMinecraftFrameStyleSelection === "pop") {
-    ctx.fillStyle = "rgba(250,204,21,0.85)";
-    ctx.fillRect(fx + 18, fy + 18, Math.round(frameW) - 36, Math.max(4, Math.round(frameSize * 0.045)));
+  for (let row = -Math.ceil(fy / block); fy + row * block < canvas.height; row++) {
+    for (let col = -Math.ceil(fx / block); fx + col * block < canvas.width; col++) {
+      const x = Math.round(fx + col * block);
+      const y = Math.round(fy + row * block);
+      ctx.fillStyle = (col + row) % 2 === 0 ? "#e7ddc5" : "#ddd1b7";
+      ctx.fillRect(x, y, Math.ceil(block) + 1, Math.ceil(block) + 1);
+    }
   }
-  ctx.fillStyle = frameMeta.hook;
-  ctx.fillRect(fx + Math.round(frameSize / 2) - 3, fy - 8, 6, 10);
-  ctx.fillStyle = "rgba(255,255,255,0.16)";
-  for (let ix = 1; ix < wallMeta.blocksX; ix++) ctx.fillRect(fx + Math.round(frameW * ix / wallMeta.blocksX), fy + 14, 2, Math.round(frameH) - 28);
-  for (let iy = 1; iy < wallMeta.blocksY; iy++) ctx.fillRect(fx + 14, fy + Math.round(frameH * iy / wallMeta.blocksY), Math.round(frameW) - 28, 2);
-  const artPad = Math.max(18, Math.round(Math.min(frameW, frameH) * 0.16));
-  ctx.drawImage(spriteCanvas, fx + artPad, fy + artPad, Math.max(1, Math.round(frameW) - artPad * 2), Math.max(1, Math.round(frameH) - artPad * 2));
+  ctx.fillStyle = "rgba(15,23,42,0.18)";
+  ctx.fillRect(fx + block * 0.05, fy + block * 0.05, frameW, frameH);
+  ctx.imageSmoothingEnabled = frameW < frontCanvas.width;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(frontCanvas, fx, fy, frameW, frameH);
 }
 
 function drawMinecraftSolidExhibitPreview(ctx, canvas, spriteCanvas) {
@@ -8391,6 +8451,8 @@ function drawMinecraftPixelPreview(sourceUrl) {
         ? (currentMinecraftPencilMode === "simplified" ? 0.12 : 0.18)
         : styleConfig.cropPadding;
       const padding = Math.max(detectedArtworkMode === "line" ? 12 : 4, Math.round(Math.max(cropW, cropH) * paddingRatio));
+      const targetWork = getMinecraftAddonTargetWork();
+      const keepWholeArt = resolveMinecraftAddonStyle(targetWork) === "wall";
       let srcX = Math.max(0, minX - padding);
       let srcY = Math.max(0, minY - padding);
       let srcW = Math.min(analysisSize - srcX, cropW + padding * 2);
@@ -8398,15 +8460,37 @@ function drawMinecraftPixelPreview(sourceUrl) {
 
       // v180: 線画も作品領域に寄せて高精細化する。ただし背景は透明化せず、紙色として自然に残す。
 
-      currentMinecraftWallAutoAspectRatio = srcW / Math.max(1, srcH);
-      updateMinecraftWallSizeUi();
       const resolvedTextureSize = resolveMinecraftSpriteSize(detectedArtworkMode);
       currentMinecraftResolvedTextureSize = resolvedTextureSize;
+      let spriteSource = analysisCanvas;
+      if (keepWholeArt) {
+        // v324: 色つき作品は写真全体を使う。線画は従来どおり作品に寄せるが、写真の外側の白は含めない。
+        const isLine = detectedArtworkMode === "line";
+        const left = isLine ? Math.max(x, srcX) : x;
+        const top = isLine ? Math.max(y, srcY) : y;
+        const right = isLine ? Math.min(x + w, srcX + srcW) : x + w;
+        const bottom = isLine ? Math.min(y + h, srcY + srcH) : y + h;
+        const sourceScale = resolvedTextureSize * 2 / Math.max(w, h);
+        spriteSource = document.createElement("canvas");
+        spriteSource.width = Math.max(1, Math.round(w * sourceScale));
+        spriteSource.height = Math.max(1, Math.round(h * sourceScale));
+        const sourceCtx = spriteSource.getContext("2d");
+        sourceCtx.fillStyle = "#ffffff";
+        sourceCtx.fillRect(0, 0, spriteSource.width, spriteSource.height);
+        sourceCtx.imageSmoothingQuality = "high";
+        sourceCtx.drawImage(img, 0, 0, spriteSource.width, spriteSource.height);
+        srcX = (left - x) * sourceScale;
+        srcY = (top - y) * sourceScale;
+        srcW = Math.max(1, (right - left) * sourceScale);
+        srcH = Math.max(1, (bottom - top) * sourceScale);
+      }
+      currentMinecraftWallAutoAspectRatio = srcW / Math.max(1, srcH);
+      updateMinecraftWallSizeUi();
+      updateMinecraftVoxelPreviewMetaUi();
       updateMinecraftTextureSizeUi(detectedArtworkMode);
       const spriteCanvas = detectedArtworkMode === "line"
-        ? buildLineArtSprite(analysisCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize)
-        : buildColorSprite(analysisCanvas, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize);
-      const targetWork = getMinecraftAddonTargetWork();
+        ? buildLineArtSprite(spriteSource, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize, keepWholeArt)
+        : buildColorSprite(spriteSource, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize, keepWholeArt);
       if (resolveMinecraftAddonStyle(targetWork) === "voxel") {
         currentMinecraftVoxelTextureInfo = await buildMinecraftVoxelTextureInfo(targetWork, spriteCanvas);
       } else {
@@ -8494,7 +8578,7 @@ function buildMinecraftAddonOptionSeed(addonStyle) {
   const options = addonStyle === "voxel" || addonStyle === "solid"
     ? [`grid:${grid}`, `display:${display}`, `cut:${cut}`, `relief:${relief}`]
     : [`texture:${textureSize}`, `wall:${getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection).key}`, `frame:${currentMinecraftFrameStyleSelection}`];
-  return [`app:v318`, `style:${stylePart}`, ...options].join("|");
+  return [`app:v324`, `style:${stylePart}`, ...options].join("|");
 }
 
 function buildMinecraftAddonStableSlug(baseSlug, work, addonStyle, optionSeed = buildMinecraftAddonOptionSeed(addonStyle)) {
@@ -8546,7 +8630,7 @@ window.downloadMinecraftSpritePng = async function(event) {
     const work = currentMinecraftPreviewTarget
       ? localWorks.find(w => w.id === currentMinecraftPreviewTarget.workId)
       : null;
-    const fileName = sanitizeMinecraftDownloadName(work?.title || "kodomo_frame_art") + `_${currentMinecraftResolvedTextureSize}x${currentMinecraftResolvedTextureSize}.png`;
+    const fileName = sanitizeMinecraftDownloadName(work?.title || "kodomo_frame_art") + `_${currentMinecraftSpriteCanvas.width}x${currentMinecraftSpriteCanvas.height}.png`;
 
     const blob = await new Promise((resolve, reject) => {
       currentMinecraftSpriteCanvas.toBlob(blobResult => {
@@ -8660,38 +8744,22 @@ function buildMinecraftBlocksJson(blockId, textureKey) {
 function buildMinecraftWallArtTextureBlob(spriteCanvas) {
   return new Promise((resolve, reject) => {
     try {
-      const artSize = currentMinecraftResolvedTextureSize || 128;
-      const atlasSize = artSize * 2;
+      // v196: 1枚のテクスチャ内に「正面の額縁」「木目側面」「背面」を入れる。
+      // v324: 正面はプレビューと同じ絵を使い、作品の縦横比を保つ。
+      const frontCanvas = buildMinecraftWallFrontCanvas(spriteCanvas);
+      const layout = getMinecraftWallAtlasLayout(frontCanvas);
       const canvas = document.createElement("canvas");
-      canvas.width = atlasSize;
-      canvas.height = atlasSize;
+      canvas.width = layout.size;
+      canvas.height = layout.size;
       const ctx = canvas.getContext("2d");
       ctx.imageSmoothingEnabled = false;
-
-      // v196: 1枚のテクスチャ内に「正面の額縁」「木目側面」「背面」を入れる。
-      // これにより、全方向に同じ絵が貼られた“ただのブロック”感を減らす。
-      const frameInsetOuter = Math.max(4, Math.round(artSize * 0.0625));
-      const frameInsetInner = Math.max(frameInsetOuter + 2, Math.round(artSize * 0.125));
-      const artInset = Math.max(frameInsetInner + 2, Math.round(artSize * 0.15625));
-
-      // 正面用の額縁テクスチャ
       const frameMeta = getMinecraftFrameStyleMeta();
-      ctx.fillStyle = frameMeta.outer;
-      ctx.fillRect(0, 0, artSize, artSize);
-      ctx.fillStyle = frameMeta.middle;
-      ctx.fillRect(frameInsetOuter, frameInsetOuter, artSize - frameInsetOuter * 2, artSize - frameInsetOuter * 2);
-      ctx.fillStyle = frameMeta.inner;
-      ctx.fillRect(frameInsetInner, frameInsetInner, artSize - frameInsetInner * 2, artSize - frameInsetInner * 2);
-      if (currentMinecraftFrameStyleSelection === "pop") {
-        ctx.fillStyle = "rgba(250,204,21,0.85)";
-        ctx.fillRect(frameInsetInner, frameInsetInner, artSize - frameInsetInner * 2, Math.max(2, Math.round(artSize * 0.035)));
-      }
-      ctx.drawImage(spriteCanvas, artInset, artInset, artSize - artInset * 2, artSize - artInset * 2);
+      ctx.drawImage(frontCanvas, layout.front.x, layout.front.y);
 
       // 側面用の木目タイル
-      const woodX = artSize;
-      const woodY = 0;
-      const woodTile = Math.max(16, Math.round(artSize * 0.25));
+      const woodX = layout.side.x;
+      const woodY = layout.side.y;
+      const woodTile = layout.side.w;
       ctx.fillStyle = frameMeta.side;
       ctx.fillRect(woodX, woodY, woodTile, woodTile);
       ctx.fillStyle = frameMeta.sideLine;
@@ -8703,18 +8771,19 @@ function buildMinecraftWallArtTextureBlob(spriteCanvas) {
       ctx.fillRect(woodX, woodY + woodTile - Math.max(2, Math.round(woodTile * 0.12)), woodTile, Math.max(2, Math.round(woodTile * 0.12)));
 
       // 背面用の木板テクスチャ
-      const backX = artSize;
-      const backY = woodTile;
+      const backX = layout.back.x;
+      const backY = layout.back.y;
+      const backSize = layout.back.w;
       ctx.fillStyle = frameMeta.back;
-      ctx.fillRect(backX, backY, artSize, artSize);
+      ctx.fillRect(backX, backY, backSize, backSize);
       ctx.fillStyle = frameMeta.backLine;
-      const plank = Math.max(8, Math.round(artSize / 8));
-      for (let y = 0; y < artSize; y += plank) {
-        ctx.fillRect(backX, backY + y, artSize, Math.max(1, Math.round(plank * 0.18)));
+      const plank = Math.max(3, Math.round(backSize / 8));
+      for (let y = 0; y < backSize; y += plank) {
+        ctx.fillRect(backX, backY + y, backSize, Math.max(1, Math.round(plank * 0.18)));
       }
       ctx.fillStyle = "#5b3b21";
-      ctx.fillRect(backX, backY, artSize, 2);
-      ctx.fillRect(backX, backY + artSize - 2, artSize, 2);
+      ctx.fillRect(backX, backY, backSize, 2);
+      ctx.fillRect(backX, backY + backSize - 2, backSize, 2);
 
       canvas.toBlob(blob => {
         if (blob) resolve(blob);
@@ -8771,7 +8840,13 @@ function buildMinecraftFrameItemTextureBlob(spriteCanvas) {
 
       // 作品画像
       const artPad = Math.max(mat + 2, Math.round(s * 0.24));
-      ctx.drawImage(spriteCanvas, x + artPad, y + artPad, s - artPad * 2, s - artPad * 2);
+      const artBox = s - artPad * 2;
+      const artScale = artBox / Math.max(spriteCanvas.width, spriteCanvas.height);
+      const artW = Math.max(1, Math.round(spriteCanvas.width * artScale));
+      const artH = Math.max(1, Math.round(spriteCanvas.height * artScale));
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(spriteCanvas, x + artPad + Math.round((artBox - artW) / 2), y + artPad + Math.round((artBox - artH) / 2), artW, artH);
 
       // ハイライトを少しだけ
       ctx.fillStyle = "rgba(255,255,255,0.20)";
@@ -8957,12 +9032,13 @@ function buildMinecraftBehaviorScriptPackManifest(name, description, uuid1, data
   };
 }
 
-function buildMinecraftEntityGeometry(geometryId, textureSize = currentMinecraftResolvedTextureSize || 128) {
-  const atlasSize = textureSize * 2;
-  const artUv = { uv: [0, 0], uv_size: [textureSize, textureSize] };
-  const woodTile = Math.max(16, Math.round(textureSize * 0.25));
-  const woodUv = { uv: [textureSize, 0], uv_size: [woodTile, woodTile] };
-  const backUv = { uv: [textureSize, woodTile], uv_size: [textureSize, textureSize] };
+function buildMinecraftEntityGeometry(geometryId, spriteCanvas = currentMinecraftSpriteCanvas) {
+  const layout = getMinecraftWallAtlasLayout(buildMinecraftWallFrontCanvas(spriteCanvas));
+  const atlasSize = layout.size;
+  const toUv = rect => ({ uv: [rect.x, rect.y], uv_size: [rect.w, rect.h] });
+  const artUv = toUv(layout.front);
+  const woodUv = toUv(layout.side);
+  const backUv = toUv(layout.back);
   const wallMeta = getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection);
   const width = Math.max(1, wallMeta.blocksX || 1) * 16;
   const height = Math.max(1, wallMeta.blocksY || 1) * 16;
@@ -9845,13 +9921,13 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     const wallSizeMeta = getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection);
     const addonOptionLabel = isVoxelExhibit
       ? `${currentMinecraftVoxelGridSize}×${currentMinecraftVoxelGridSize} / ${getMinecraftVoxelDisplaySizeMeta().label} / ${mobTemplateMeta.label}`
-      : `壁画用 / ${wallSizeMeta.selectionLabel} / ${currentMinecraftResolvedTextureSize}×${currentMinecraftResolvedTextureSize}`;
+      : `壁画用 / ${wallSizeMeta.selectionLabel} / ${currentMinecraftSpriteCanvas.width}×${currentMinecraftSpriteCanvas.height}`;
     const packKindLabel = isVoxelExhibit ? "コドモカプセル 立体作品" : (isSolidExhibit ? "コドモカプセル 立体作品" : "コドモカプセル 壁画用");
     const packOptionName = isVoxelExhibit ? `${currentMinecraftVoxelGridSize}×${currentMinecraftVoxelGridSize} ${getMinecraftVoxelDisplaySizeMeta().label} ${mobTemplateMeta.label}` : wallSizeMeta.selectionLabel;
-    const packManifestName = `${packKindLabel} ${packOptionName} v318`.replace(/\s+/g, " ").trim().slice(0, 44);
+    const packManifestName = `${packKindLabel} ${packOptionName} v324`.replace(/\s+/g, " ").trim().slice(0, 44);
     const packDescription = isVoxelExhibit
-      ? `コドモカプセルで作成したMinecraft用の立体作品パック v318 / ${addonOptionLabel} です。`
-      : (isSolidExhibit ? `コドモカプセルで作成したMinecraft用の立体作品パック v318 / ${addonOptionLabel} です。` : `コドモカプセルで作成したMinecraft用の壁画用パック v318 / ${addonOptionLabel} です。`);
+      ? `コドモカプセルで作成したMinecraft用の立体作品パック v324 / ${addonOptionLabel} です。`
+      : (isSolidExhibit ? `コドモカプセルで作成したMinecraft用の立体作品パック v324 / ${addonOptionLabel} です。` : `コドモカプセルで作成したMinecraft用の壁画用パック v324 / ${addonOptionLabel} です。`);
     const textureKey = `kodomo_${blockSlug}`;
     const entitySuffix = isVoxelExhibit ? "voxel_exhibit" : (isSolidExhibit ? "solid_exhibit" : "wall_frame");
     const itemSuffix = isVoxelExhibit ? "voxel_item" : (isSolidExhibit ? "solid_item" : "frame_item");
@@ -9898,7 +9974,7 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     rp.file("textures/items/" + itemTextureKey + ".png", frameItemTextureBlob);
     rp.file("textures/item_texture.json", JSON.stringify(buildMinecraftItemTextureJson(itemTextureKey), null, 2));
     rp.file("entity/" + blockSlug + "_" + entitySuffix + ".entity.json", JSON.stringify(buildMinecraftClientEntity(entityId, entityGeometryId, `textures/entity/${entityTextureKey}`, renderControllerId), null, 2));
-    rp.file("models/entity/" + blockSlug + "_" + entitySuffix + ".geo.json", JSON.stringify(isVoxelExhibit ? buildMinecraftVoxelExhibitGeometry(entityGeometryId, currentMinecraftSpriteCanvas, voxelTextureInfo || currentMinecraftResolvedTextureSize) : (isSolidExhibit ? buildMinecraftSolidExhibitGeometry(entityGeometryId, currentMinecraftResolvedTextureSize) : buildMinecraftEntityGeometry(entityGeometryId, currentMinecraftResolvedTextureSize)), null, 2));
+    rp.file("models/entity/" + blockSlug + "_" + entitySuffix + ".geo.json", JSON.stringify(isVoxelExhibit ? buildMinecraftVoxelExhibitGeometry(entityGeometryId, currentMinecraftSpriteCanvas, voxelTextureInfo || currentMinecraftResolvedTextureSize) : (isSolidExhibit ? buildMinecraftSolidExhibitGeometry(entityGeometryId, currentMinecraftResolvedTextureSize) : buildMinecraftEntityGeometry(entityGeometryId, currentMinecraftSpriteCanvas)), null, 2));
     rp.file("render_controllers/" + blockSlug + "_" + entitySuffix + ".render_controllers.json", JSON.stringify(buildMinecraftFrameRenderController(renderControllerId), null, 2));
     rp.file("texts/ja_JP.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     rp.file("texts/en_US.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
@@ -10428,6 +10504,7 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   const wallSize2x3Btn = document.getElementById("minecraftWallSize2x3Btn");
   const wallSize3x2Btn = document.getElementById("minecraftWallSize3x2Btn");
   const wallSize4x3Btn = document.getElementById("minecraftWallSize4x3Btn");
+  const wallSize3x4Btn = document.getElementById("minecraftWallSize3x4Btn");
   const wallSize3x3Btn = document.getElementById("minecraftWallSize3x3Btn");
   const wallSize4x4Btn = document.getElementById("minecraftWallSize4x4Btn");
   const frameStyleSimpleBtn = document.getElementById("minecraftFrameStyleSimpleBtn");
@@ -10484,6 +10561,7 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   if (wallSize2x3Btn) wallSize2x3Btn.onclick = function() { setMinecraftWallSizeSelection("2x3"); };
   if (wallSize3x2Btn) wallSize3x2Btn.onclick = function() { setMinecraftWallSizeSelection("3x2"); };
   if (wallSize4x3Btn) wallSize4x3Btn.onclick = function() { setMinecraftWallSizeSelection("4x3"); };
+  if (wallSize3x4Btn) wallSize3x4Btn.onclick = function() { setMinecraftWallSizeSelection("3x4"); };
   if (wallSize3x3Btn) wallSize3x3Btn.onclick = function() { setMinecraftWallSizeSelection("3x3"); };
   if (wallSize4x4Btn) wallSize4x4Btn.onclick = function() { setMinecraftWallSizeSelection("4x4"); };
   if (frameStyleSimpleBtn) frameStyleSimpleBtn.onclick = function() { setMinecraftFrameStyleSelection("simple"); };
