@@ -728,6 +728,14 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
   #minecraftPreviewDrawer .minecraft-adjust-summary{min-height:56px;padding:0 14px;}
 }
 
+/* v325: 複数の作品を1つのファイルにまとめる選択欄 */
+#minecraftBundleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px;}
+.minecraft-bundle-item{position:relative;border:2px solid #e2e8f0;border-radius:14px;background:#fff;overflow:hidden;text-align:left;}
+.minecraft-bundle-item img{display:block;width:100%;height:76px;object-fit:cover;background:#f1f5f9;}
+.minecraft-bundle-item span{display:block;padding:5px 7px;font-size:11px;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.minecraft-bundle-item[aria-pressed="true"]{border-color:#059669;background:#ecfdf5;}
+.minecraft-bundle-item[aria-pressed="true"]::after{content:"✓";position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:999px;background:#059669;color:#fff;font-size:14px;font-weight:800;line-height:24px;text-align:center;}
+
 /* v228: Minecraft導入動線を子どもでも分かりやすい順番に整理する。 */
 #minecraftKidFlowGuide strong{font-weight:800;}
 .minecraft-primary-addon-btn{min-height:54px;}
@@ -1123,7 +1131,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v324</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v325</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1911,6 +1919,19 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           </div>
         </div>
       </details>
+      <details id="minecraftBundlePanel" class="minecraft-adjust-details rounded-2xl bg-slate-50 border border-slate-200 p-2 text-left">
+        <summary class="minecraft-adjust-summary cursor-pointer select-none text-sm font-extrabold text-emerald-900 flex items-center gap-3">
+          <span class="minecraft-adjust-summary-icon">🖼️</span>
+          <span class="flex-1">ほかの作品もまとめて入れる</span>
+          <span class="minecraft-adjust-summary-action">開く</span>
+        </summary>
+        <div class="mt-3 px-1 pb-1 space-y-2">
+          <p class="text-xs text-slate-600 leading-relaxed">選んだ作品が1つのファイルに入り、Minecraftへの取り込みが1回で済みます。額縁と色は、この作品と同じになります。</p>
+          <p id="minecraftBundleCount" class="text-xs font-extrabold text-emerald-800" aria-live="polite"></p>
+          <div id="minecraftBundleList"></div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">あとから作品を足すときは、選び直して保存し、ワールド設定で前のファイルと入れ替えてください。</p>
+        </div>
+      </details>
       <div id="minecraftAddonActionSingle" class="minecraft-primary-actions flex flex-col gap-2 pt-0">
         <div class="minecraft-addon-route-actions grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button id="minecraftPreviewAddonBtn" onclick="handleMinecraftPrimaryAddonAction(event)" type="button" class="minecraft-primary-addon-btn py-4 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold shadow-sm hover:bg-emerald-700 transition"><span class="inline-flex items-center justify-center gap-2"><svg class="icon-inline-svg icon-20" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><use href="#icon-creeper"></use></svg><span id="minecraftPreviewAddonBtnLabel">Minecraftに保存</span></span></button>
@@ -2258,7 +2279,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v324",
+        app_version: "v325",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -6921,11 +6942,14 @@ function canUseMinecraftFileShare() {
 }
 
 function getMinecraftPrimaryActionLabel(work = getMinecraftAddonTargetWork(), resolved = resolveMinecraftAddonStyle(work)) {
+  const bundleCount = getMinecraftBundleCount();
+  if (bundleCount > 1) return `${bundleCount}作品をまとめて保存`;
   return isMinecraftMobileShareDevice() ? "Minecraftに保存" : ".mcaddonを保存";
 }
 
 function getMinecraftShareActionLabel(work = getMinecraftAddonTargetWork(), resolved = resolveMinecraftAddonStyle(work)) {
-  return "アドオンを共有";
+  const bundleCount = getMinecraftBundleCount();
+  return bundleCount > 1 ? `${bundleCount}作品をまとめて共有` : "アドオンを共有";
 }
 
 function showMinecraftPremiumRequiredNotice() {
@@ -8367,6 +8391,117 @@ function renderMinecraftPreviewCanvases(spriteCanvas) {
   updateMinecraftVoxelBackgroundCutRecommendationUi();
 }
 
+// v325: プレビュー中の作品と、まとめて入れる作品で同じ変換を使う。
+function createMinecraftSpriteFromImage(img, artworkMode, keepWholeArt) {
+  const analysisSize = 448;
+  const analysisCanvas = document.createElement("canvas");
+  analysisCanvas.width = analysisSize;
+  analysisCanvas.height = analysisSize;
+  const analysisCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
+  analysisCtx.fillStyle = "#ffffff";
+  analysisCtx.fillRect(0, 0, analysisSize, analysisSize);
+  analysisCtx.imageSmoothingEnabled = true;
+  analysisCtx.imageSmoothingQuality = "high";
+  const scale = Math.min(analysisSize / img.width, analysisSize / img.height);
+  const w = img.width * scale;
+  const h = img.height * scale;
+  const x = (analysisSize - w) / 2;
+  const y = (analysisSize - h) / 2;
+  analysisCtx.drawImage(img, x, y, w, h);
+
+  const analysisData = analysisCtx.getImageData(0, 0, analysisSize, analysisSize);
+  const pixels = analysisData.data;
+  const samplePoints = [
+    [3, 3], [analysisSize - 4, 3], [3, analysisSize - 4], [analysisSize - 4, analysisSize - 4],
+    [Math.floor(analysisSize / 2), 3], [3, Math.floor(analysisSize / 2)],
+    [analysisSize - 4, Math.floor(analysisSize / 2)], [Math.floor(analysisSize / 2), analysisSize - 4]
+  ];
+  let bgR = 0, bgG = 0, bgB = 0;
+  samplePoints.forEach(([sx, sy]) => {
+    const idx = (sy * analysisSize + sx) * 4;
+    bgR += pixels[idx];
+    bgG += pixels[idx + 1];
+    bgB += pixels[idx + 2];
+  });
+  bgR /= samplePoints.length;
+  bgG /= samplePoints.length;
+  bgB /= samplePoints.length;
+
+  const selectedStyle = currentMinecraftPreviewMode || "fidelity";
+  const autoDetectedArtworkMode = detectMinecraftPreviewMode(pixels, bgR, bgG, bgB);
+  const detectedArtworkMode = artworkMode === "auto"
+    ? autoDetectedArtworkMode
+    : artworkMode;
+  let minX = analysisSize, minY = analysisSize, maxX = -1, maxY = -1;
+  for (let yy = 0; yy < analysisSize; yy++) {
+    for (let xx = 0; xx < analysisSize; xx++) {
+      const idx = (yy * analysisSize + xx) * 4;
+      const r = pixels[idx];
+      const g = pixels[idx + 1];
+      const b = pixels[idx + 2];
+      const a = pixels[idx + 3];
+      const distance = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+      const brightness = (r + g + b) / 3;
+      const isForeground = detectedArtworkMode === "line"
+        ? (a > 18 && (brightness < 214 || distance > 52))
+        : (a > 18 && (distance > 50 || brightness < 234));
+      if (isForeground) {
+        if (xx < minX) minX = xx;
+        if (yy < minY) minY = yy;
+        if (xx > maxX) maxX = xx;
+        if (yy > maxY) maxY = yy;
+      }
+    }
+  }
+  if (maxX < 0 || maxY < 0) {
+    minX = 0;
+    minY = 0;
+    maxX = analysisSize - 1;
+    maxY = analysisSize - 1;
+  }
+  const cropW = Math.max(1, maxX - minX + 1);
+  const cropH = Math.max(1, maxY - minY + 1);
+  const styleConfig = getMinecraftStyleConfig(selectedStyle, detectedArtworkMode);
+  const paddingRatio = detectedArtworkMode === "line"
+    ? (currentMinecraftPencilMode === "simplified" ? 0.12 : 0.18)
+    : styleConfig.cropPadding;
+  const padding = Math.max(detectedArtworkMode === "line" ? 12 : 4, Math.round(Math.max(cropW, cropH) * paddingRatio));
+  let srcX = Math.max(0, minX - padding);
+  let srcY = Math.max(0, minY - padding);
+  let srcW = Math.min(analysisSize - srcX, cropW + padding * 2);
+  let srcH = Math.min(analysisSize - srcY, cropH + padding * 2);
+
+  // v180: 線画も作品領域に寄せて高精細化する。ただし背景は透明化せず、紙色として自然に残す。
+
+  const resolvedTextureSize = resolveMinecraftSpriteSize(detectedArtworkMode);
+  let spriteSource = analysisCanvas;
+  if (keepWholeArt) {
+    // v324: 色つき作品は写真全体を使う。線画は従来どおり作品に寄せるが、写真の外側の白は含めない。
+    const isLine = detectedArtworkMode === "line";
+    const left = isLine ? Math.max(x, srcX) : x;
+    const top = isLine ? Math.max(y, srcY) : y;
+    const right = isLine ? Math.min(x + w, srcX + srcW) : x + w;
+    const bottom = isLine ? Math.min(y + h, srcY + srcH) : y + h;
+    const sourceScale = resolvedTextureSize * 2 / Math.max(w, h);
+    spriteSource = document.createElement("canvas");
+    spriteSource.width = Math.max(1, Math.round(w * sourceScale));
+    spriteSource.height = Math.max(1, Math.round(h * sourceScale));
+    const sourceCtx = spriteSource.getContext("2d");
+    sourceCtx.fillStyle = "#ffffff";
+    sourceCtx.fillRect(0, 0, spriteSource.width, spriteSource.height);
+    sourceCtx.imageSmoothingQuality = "high";
+    sourceCtx.drawImage(img, 0, 0, spriteSource.width, spriteSource.height);
+    srcX = (left - x) * sourceScale;
+    srcY = (top - y) * sourceScale;
+    srcW = Math.max(1, (right - left) * sourceScale);
+    srcH = Math.max(1, (bottom - top) * sourceScale);
+  }
+  const spriteCanvas = detectedArtworkMode === "line"
+    ? buildLineArtSprite(spriteSource, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize, keepWholeArt)
+    : buildColorSprite(spriteSource, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize, keepWholeArt);
+  return { spriteCanvas, detectedArtworkMode, autoDetectedArtworkMode, resolvedTextureSize, aspectRatio: srcW / Math.max(1, srcH) };
+}
+
 function drawMinecraftPixelPreview(sourceUrl) {
   const statusEl = document.getElementById("minecraftPreviewStatus");
   if (!sourceUrl) return;
@@ -8376,121 +8511,18 @@ function drawMinecraftPixelPreview(sourceUrl) {
   img.crossOrigin = "anonymous";
   img.onload = async function() {
     try {
-      const analysisSize = 448;
-      const analysisCanvas = document.createElement("canvas");
-      analysisCanvas.width = analysisSize;
-      analysisCanvas.height = analysisSize;
-      const analysisCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
-      analysisCtx.fillStyle = "#ffffff";
-      analysisCtx.fillRect(0, 0, analysisSize, analysisSize);
-      analysisCtx.imageSmoothingEnabled = true;
-      analysisCtx.imageSmoothingQuality = "high";
-      const scale = Math.min(analysisSize / img.width, analysisSize / img.height);
-      const w = img.width * scale;
-      const h = img.height * scale;
-      const x = (analysisSize - w) / 2;
-      const y = (analysisSize - h) / 2;
-      analysisCtx.drawImage(img, x, y, w, h);
-
-      const analysisData = analysisCtx.getImageData(0, 0, analysisSize, analysisSize);
-      const pixels = analysisData.data;
-      const samplePoints = [
-        [3, 3], [analysisSize - 4, 3], [3, analysisSize - 4], [analysisSize - 4, analysisSize - 4],
-        [Math.floor(analysisSize / 2), 3], [3, Math.floor(analysisSize / 2)],
-        [analysisSize - 4, Math.floor(analysisSize / 2)], [Math.floor(analysisSize / 2), analysisSize - 4]
-      ];
-      let bgR = 0, bgG = 0, bgB = 0;
-      samplePoints.forEach(([sx, sy]) => {
-        const idx = (sy * analysisSize + sx) * 4;
-        bgR += pixels[idx];
-        bgG += pixels[idx + 1];
-        bgB += pixels[idx + 2];
-      });
-      bgR /= samplePoints.length;
-      bgG /= samplePoints.length;
-      bgB /= samplePoints.length;
-
-      const selectedStyle = currentMinecraftPreviewMode || "fidelity";
-      const autoDetectedArtworkMode = detectMinecraftPreviewMode(pixels, bgR, bgG, bgB);
-      currentMinecraftLastAutoDetectedArtworkMode = autoDetectedArtworkMode;
-      const detectedArtworkMode = currentMinecraftArtworkMode === "auto"
-        ? autoDetectedArtworkMode
-        : currentMinecraftArtworkMode;
-      updateMinecraftPencilControlsVisibility(currentMinecraftArtworkMode, autoDetectedArtworkMode);
-      let minX = analysisSize, minY = analysisSize, maxX = -1, maxY = -1;
-      for (let yy = 0; yy < analysisSize; yy++) {
-        for (let xx = 0; xx < analysisSize; xx++) {
-          const idx = (yy * analysisSize + xx) * 4;
-          const r = pixels[idx];
-          const g = pixels[idx + 1];
-          const b = pixels[idx + 2];
-          const a = pixels[idx + 3];
-          const distance = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
-          const brightness = (r + g + b) / 3;
-          const isForeground = detectedArtworkMode === "line"
-            ? (a > 18 && (brightness < 214 || distance > 52))
-            : (a > 18 && (distance > 50 || brightness < 234));
-          if (isForeground) {
-            if (xx < minX) minX = xx;
-            if (yy < minY) minY = yy;
-            if (xx > maxX) maxX = xx;
-            if (yy > maxY) maxY = yy;
-          }
-        }
-      }
-      if (maxX < 0 || maxY < 0) {
-        minX = 0;
-        minY = 0;
-        maxX = analysisSize - 1;
-        maxY = analysisSize - 1;
-      }
-      const cropW = Math.max(1, maxX - minX + 1);
-      const cropH = Math.max(1, maxY - minY + 1);
-      const styleConfig = getMinecraftStyleConfig(selectedStyle, detectedArtworkMode);
-      const paddingRatio = detectedArtworkMode === "line"
-        ? (currentMinecraftPencilMode === "simplified" ? 0.12 : 0.18)
-        : styleConfig.cropPadding;
-      const padding = Math.max(detectedArtworkMode === "line" ? 12 : 4, Math.round(Math.max(cropW, cropH) * paddingRatio));
       const targetWork = getMinecraftAddonTargetWork();
-      const keepWholeArt = resolveMinecraftAddonStyle(targetWork) === "wall";
-      let srcX = Math.max(0, minX - padding);
-      let srcY = Math.max(0, minY - padding);
-      let srcW = Math.min(analysisSize - srcX, cropW + padding * 2);
-      let srcH = Math.min(analysisSize - srcY, cropH + padding * 2);
-
-      // v180: 線画も作品領域に寄せて高精細化する。ただし背景は透明化せず、紙色として自然に残す。
-
-      const resolvedTextureSize = resolveMinecraftSpriteSize(detectedArtworkMode);
+      const selectedStyle = currentMinecraftPreviewMode || "fidelity";
+      const {
+        spriteCanvas, detectedArtworkMode, autoDetectedArtworkMode, resolvedTextureSize, aspectRatio
+      } = createMinecraftSpriteFromImage(img, currentMinecraftArtworkMode, resolveMinecraftAddonStyle(targetWork) === "wall");
+      currentMinecraftLastAutoDetectedArtworkMode = autoDetectedArtworkMode;
       currentMinecraftResolvedTextureSize = resolvedTextureSize;
-      let spriteSource = analysisCanvas;
-      if (keepWholeArt) {
-        // v324: 色つき作品は写真全体を使う。線画は従来どおり作品に寄せるが、写真の外側の白は含めない。
-        const isLine = detectedArtworkMode === "line";
-        const left = isLine ? Math.max(x, srcX) : x;
-        const top = isLine ? Math.max(y, srcY) : y;
-        const right = isLine ? Math.min(x + w, srcX + srcW) : x + w;
-        const bottom = isLine ? Math.min(y + h, srcY + srcH) : y + h;
-        const sourceScale = resolvedTextureSize * 2 / Math.max(w, h);
-        spriteSource = document.createElement("canvas");
-        spriteSource.width = Math.max(1, Math.round(w * sourceScale));
-        spriteSource.height = Math.max(1, Math.round(h * sourceScale));
-        const sourceCtx = spriteSource.getContext("2d");
-        sourceCtx.fillStyle = "#ffffff";
-        sourceCtx.fillRect(0, 0, spriteSource.width, spriteSource.height);
-        sourceCtx.imageSmoothingQuality = "high";
-        sourceCtx.drawImage(img, 0, 0, spriteSource.width, spriteSource.height);
-        srcX = (left - x) * sourceScale;
-        srcY = (top - y) * sourceScale;
-        srcW = Math.max(1, (right - left) * sourceScale);
-        srcH = Math.max(1, (bottom - top) * sourceScale);
-      }
-      currentMinecraftWallAutoAspectRatio = srcW / Math.max(1, srcH);
+      currentMinecraftWallAutoAspectRatio = aspectRatio;
+      updateMinecraftPencilControlsVisibility(currentMinecraftArtworkMode, autoDetectedArtworkMode);
       updateMinecraftWallSizeUi();
       updateMinecraftVoxelPreviewMetaUi();
       updateMinecraftTextureSizeUi(detectedArtworkMode);
-      const spriteCanvas = detectedArtworkMode === "line"
-        ? buildLineArtSprite(spriteSource, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize, keepWholeArt)
-        : buildColorSprite(spriteSource, srcX, srcY, srcW, srcH, bgR, bgG, bgB, selectedStyle, resolvedTextureSize, keepWholeArt);
       if (resolveMinecraftAddonStyle(targetWork) === "voxel") {
         currentMinecraftVoxelTextureInfo = await buildMinecraftVoxelTextureInfo(targetWork, spriteCanvas);
       } else {
@@ -8578,7 +8610,7 @@ function buildMinecraftAddonOptionSeed(addonStyle) {
   const options = addonStyle === "voxel" || addonStyle === "solid"
     ? [`grid:${grid}`, `display:${display}`, `cut:${cut}`, `relief:${relief}`]
     : [`texture:${textureSize}`, `wall:${getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection).key}`, `frame:${currentMinecraftFrameStyleSelection}`];
-  return [`app:v324`, `style:${stylePart}`, ...options].join("|");
+  return [`app:v325`, `style:${stylePart}`, ...options].join("|");
 }
 
 function buildMinecraftAddonStableSlug(baseSlug, work, addonStyle, optionSeed = buildMinecraftAddonOptionSeed(addonStyle)) {
@@ -9434,13 +9466,10 @@ function buildMinecraftItemTextureJson(itemTextureKey) {
   };
 }
 
-function buildMinecraftFramePlacementScript(itemId, entityId) {
-  const safeItemId = JSON.stringify(itemId);
-  const safeEntityId = JSON.stringify(entityId);
+function buildMinecraftFramePlacementScript(entityIdByItemId) {
   return `import { world, system, EquipmentSlot } from "@minecraft/server";
 
-const FRAME_ITEM_ID = ${safeItemId};
-const FRAME_ENTITY_ID = ${safeEntityId};
+const FRAME_ENTITY_BY_ITEM = ${JSON.stringify(entityIdByItemId, null, 2)};
 const recentPlacements = new Map();
 
 function normalizeFace(faceValue) {
@@ -9463,9 +9492,13 @@ function getHeldItem(source) {
   }
 }
 
-function isFrameItem(event) {
+function getFrameItemId(event) {
   const item = event.itemStack || getHeldItem(event.source);
-  return !!item && item.typeId === FRAME_ITEM_ID;
+  return item && FRAME_ENTITY_BY_ITEM[item.typeId] ? item.typeId : "";
+}
+
+function isFrameItem(event) {
+  return !!getFrameItemId(event);
 }
 
 function getPlacementKey(source, block, face) {
@@ -9482,14 +9515,14 @@ function shouldSkipDuplicate(source, block, face) {
   return now - last < 6;
 }
 
-function consumeOneItem(source) {
+function consumeOneItem(source, itemId) {
   // クリエイティブでは減らさず、サバイバル系ではできる範囲で1個消費する。
   try {
     const gameMode = String(source.getGameMode?.() || "").toLowerCase();
     if (gameMode.includes("creative")) return;
     const equippable = source.getComponent("minecraft:equippable") || source.getComponent("equippable");
     const item = equippable?.getEquipment(EquipmentSlot.Mainhand);
-    if (!item || item.typeId !== FRAME_ITEM_ID) return;
+    if (!item || item.typeId !== itemId) return;
     if (item.amount > 1) {
       item.amount -= 1;
       equippable.setEquipment(EquipmentSlot.Mainhand, item);
@@ -9502,7 +9535,8 @@ function consumeOneItem(source) {
 function placeFrameNow(event) {
   const source = event.source;
   const block = event.block;
-  if (!source || !block || !isFrameItem(event)) return;
+  const itemId = getFrameItemId(event);
+  if (!source || !block || !itemId) return;
 
   const face = normalizeFace(event.blockFace || event.face);
   if (face === "up" || face === "down" || !face) {
@@ -9535,7 +9569,7 @@ function placeFrameNow(event) {
   }
 
   try {
-    const frame = dimension.spawnEntity(FRAME_ENTITY_ID, spawn);
+    const frame = dimension.spawnEntity(FRAME_ENTITY_BY_ITEM[itemId], spawn);
 
     // v203: 生成直後に斜め向きの初期姿勢が一瞬見えるのを抑えるため、
     // setRotationだけでなくteleportのrotation指定も同じtickで実行する。
@@ -9561,7 +9595,7 @@ function placeFrameNow(event) {
       }
     });
 
-    consumeOneItem(source);
+    consumeOneItem(source, itemId);
     try { source.runCommandAsync("playsound random.pop @s"); } catch (e) {}
   } catch (e) {
     try { source.sendMessage("額縁の設置に失敗しました。ワールド設定でスクリプトAPIが有効か確認してください。"); } catch (sendError) {}
@@ -9591,15 +9625,11 @@ function removeNearestFrameNearBlock(event) {
   const loc = block.location;
   const center = { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 };
   let frames = [];
-  try {
-    frames = dimension.getEntities({
-      type: FRAME_ENTITY_ID,
-      location: center,
-      maxDistance: 1.45
-    });
-  } catch (e) {
-    frames = [];
-  }
+  Object.values(FRAME_ENTITY_BY_ITEM).forEach((type) => {
+    try {
+      frames = frames.concat(dimension.getEntities({ type, location: center, maxDistance: 1.45 }));
+    } catch (e) {}
+  });
   if (!frames.length) return;
 
   frames.sort((a, b) => {
@@ -9879,6 +9909,208 @@ async function shareOrDownloadMinecraftAddon(blob, fileName, workId, forceDownlo
   return downloadMinecraftAddonBlob(blob, fileName, workId);
 }
 
+// v325: 複数の作品を1つの .mcaddon にまとめる。
+const MINECRAFT_BUNDLE_MAX_WORKS = 20;
+// 作品ID → 読み込み中または読み込み済みの写真（Promise）。いま開いている作品は含めない。
+let currentMinecraftBundleSources = new Map();
+
+function getMinecraftBundleCount() {
+  return currentMinecraftBundleSources.size + 1;
+}
+
+function getMinecraftBundleCandidates() {
+  return localWorks.filter(work => work.id !== currentMinecraftPreviewTarget?.workId
+    && !work.isDeleted
+    && isMinecraftPreviewEligibleWork(work)
+    && getMinecraftBundleMediaUrl(work));
+}
+
+function getMinecraftBundleMediaUrl(work) {
+  const media = work?.mediaUrls?.[getPreferredMinecraftMediaIndex(work, 0)];
+  return isMinecraftImageMedia(media) ? (media?.url || media?.dataUrl || media) : "";
+}
+
+function resetMinecraftBundleSelection() {
+  currentMinecraftBundleSources = new Map();
+  const panel = document.getElementById("minecraftBundlePanel");
+  if (panel) {
+    panel.open = false;
+    panel.classList.toggle("hidden", !getMinecraftBundleCandidates().length);
+    panel.ontoggle = () => { if (panel.open) renderMinecraftBundleList(); };
+  }
+  updateMinecraftBundleUi();
+}
+
+function renderMinecraftBundleList() {
+  const list = document.getElementById("minecraftBundleList");
+  if (!list) return;
+  list.replaceChildren(...getMinecraftBundleCandidates().map(work => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "minecraft-bundle-item";
+    button.dataset.workId = work.id;
+    const image = document.createElement("img");
+    image.loading = "lazy";
+    image.alt = "";
+    image.src = getMinecraftBundleMediaUrl(work);
+    const label = document.createElement("span");
+    label.textContent = work.title || "作品";
+    button.append(image, label);
+    button.onclick = () => toggleMinecraftBundleWork(work);
+    return button;
+  }));
+  updateMinecraftBundleUi();
+}
+
+function updateMinecraftBundleUi() {
+  document.querySelectorAll("#minecraftBundleList .minecraft-bundle-item").forEach(button => {
+    button.setAttribute("aria-pressed", String(currentMinecraftBundleSources.has(button.dataset.workId)));
+  });
+  const countEl = document.getElementById("minecraftBundleCount");
+  if (countEl) countEl.textContent = `この作品を入れて ${getMinecraftBundleCount()}作品（${MINECRAFT_BUNDLE_MAX_WORKS}作品まで）`;
+  updateMinecraftDeliveryUi();
+}
+
+function toggleMinecraftBundleWork(work) {
+  const sources = currentMinecraftBundleSources;
+  if (sources.has(work.id)) {
+    sources.delete(work.id);
+  } else if (getMinecraftBundleCount() >= MINECRAFT_BUNDLE_MAX_WORKS) {
+    alert(`まとめられるのは${MINECRAFT_BUNDLE_MAX_WORKS}作品までです。`);
+    return;
+  } else {
+    // 共有画面は押してすぐ開く必要があるため、選んだ時点で写真を読み込んでおく。
+    const source = loadMinecraftBundleSource(getMinecraftBundleMediaUrl(work));
+    sources.set(work.id, source);
+    source.catch(() => {
+      if (sources !== currentMinecraftBundleSources || sources.get(work.id) !== source) return;
+      sources.delete(work.id);
+      updateMinecraftBundleUi();
+      alert(`「${work.title || "作品"}」の写真を読み込めませんでした。\nこの作品は選択から外しました。`);
+    });
+  }
+  updateMinecraftBundleUi();
+}
+
+async function loadMinecraftBundleSource(sourceUrl) {
+  const img = await loadMinecraftImageForAnalysis(sourceUrl);
+  // 何枚選んでもスマホのメモリを使いすぎないよう、変換に必要な大きさまで縮めて持つ。
+  const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+// 壁画を作る関数は「いまの作品」の設定を見るため、その間だけ対象の作品に切り替える。build は同期処理だけにする。
+function withMinecraftWallEntry(entry, build) {
+  const saved = [currentMinecraftSpriteCanvas, currentMinecraftResolvedTextureSize, currentMinecraftWallAutoAspectRatio, currentMinecraftWallSizeSelection];
+  [currentMinecraftSpriteCanvas, currentMinecraftResolvedTextureSize, currentMinecraftWallAutoAspectRatio, currentMinecraftWallSizeSelection]
+    = [entry.spriteCanvas, entry.textureSize, entry.aspectRatio, entry.wallSize];
+  try {
+    return build();
+  } finally {
+    [currentMinecraftSpriteCanvas, currentMinecraftResolvedTextureSize, currentMinecraftWallAutoAspectRatio, currentMinecraftWallSizeSelection] = saved;
+  }
+}
+
+async function buildMinecraftBundleAddon(currentWork) {
+  const entries = [{
+    work: currentWork,
+    sourceUrl: currentMinecraftPreviewTarget?.sourceUrl || "",
+    spriteCanvas: currentMinecraftSpriteCanvas,
+    textureSize: currentMinecraftResolvedTextureSize,
+    aspectRatio: currentMinecraftWallAutoAspectRatio,
+    wallSize: currentMinecraftWallSizeSelection
+  }];
+  for (const [workId, sourcePromise] of [...currentMinecraftBundleSources]) {
+    const work = localWorks.find(item => item.id === workId);
+    if (!work) continue;
+    const sprite = createMinecraftSpriteFromImage(await sourcePromise, "auto", true);
+    entries.push({
+      work,
+      sourceUrl: getMinecraftBundleMediaUrl(work),
+      spriteCanvas: sprite.spriteCanvas,
+      textureSize: sprite.resolvedTextureSize,
+      aspectRatio: sprite.aspectRatio,
+      wallSize: "auto"
+    });
+  }
+
+  const parts = entries.map(entry => withMinecraftWallEntry(entry, () => {
+    // 作品ごとに決まった名前を使い、作り直したファイルでも同じ作品として扱えるようにする。
+    const slug = `work_${buildMinecraftStableHash(entry.work.id)}${buildMinecraftStableHash(`${entry.work.id}:bundle`)}`;
+    const wallMeta = getMinecraftWallSizeMeta();
+    const entityId = `kodomo:${slug}_frame`;
+    const itemId = `kodomo:${slug}_item`;
+    const textureKey = `kodomo_${slug}`;
+    const geometryId = `geometry.kodomo_${slug}`;
+    const renderControllerId = `controller.render.kodomo_${slug}`;
+    const itemDisplayName = buildMinecraftItemDisplayName(entry.work.title, "wall", wallMeta);
+    return {
+      slug, entityId, itemId, textureKey,
+      seed: [entry.work.id, entry.sourceUrl, wallMeta.key, entry.textureSize].join(":"),
+      lang: buildMinecraftEntityLang(entityId, itemId, itemDisplayName, itemDisplayName),
+      wallTexture: buildMinecraftWallArtTextureBlob(entry.spriteCanvas),
+      itemTexture: buildMinecraftFrameItemTextureBlob(entry.spriteCanvas),
+      clientEntity: buildMinecraftClientEntity(entityId, geometryId, `textures/entity/${textureKey}`, renderControllerId),
+      geometry: buildMinecraftEntityGeometry(geometryId, entry.spriteCanvas),
+      renderController: buildMinecraftFrameRenderController(renderControllerId),
+      behaviorEntity: buildMinecraftBehaviorEntity(entityId, itemDisplayName),
+      item: buildMinecraftFramePlacerItem(itemId, textureKey, itemDisplayName)
+    };
+  }));
+
+  const seed = [
+    "app:v325", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
+    currentMinecraftPencilMode, JSON.stringify(currentMinecraftPencilOptions), ...parts.map(part => part.seed).sort()
+  ].join("|");
+  const version = buildMinecraftAddonVersion("wall", seed);
+  const uuid = name => buildMinecraftStableUuid(`kodomo:${seed}:${name}`);
+  const packId = buildMinecraftStableHash(seed);
+  const packName = `コドモカプセル 壁画 ${parts.length}作品 v325`;
+  const description = `コドモカプセルで作成した、${parts.length}作品入りのMinecraft用の壁画パックです。`;
+  const json = value => JSON.stringify(value, null, 2);
+
+  const zip = new JSZip();
+  const rp = zip.folder(`KodomoGallery_${packId}_RP`);
+  const bp = zip.folder(`KodomoGallery_${packId}_BP`);
+  rp.file("manifest.json", json(buildMinecraftPackManifest(`${packName} RP`, description, uuid("resource:header"), uuid("resource:module"), "resources", [], version)));
+  bp.file("manifest.json", json(buildMinecraftBehaviorScriptPackManifest(`${packName} BP`, description, uuid("behavior:header"), uuid("behavior:data_module"), uuid("behavior:script_module"), uuid("resource:header"), version, version)));
+
+  const itemTextures = buildMinecraftItemTextureJson(parts[0].textureKey);
+  for (const part of parts) {
+    Object.assign(itemTextures.texture_data, buildMinecraftItemTextureJson(part.textureKey).texture_data);
+    rp.file(`textures/entity/${part.textureKey}.png`, await part.wallTexture);
+    rp.file(`textures/items/${part.textureKey}.png`, await part.itemTexture);
+    rp.file(`entity/${part.slug}.entity.json`, json(part.clientEntity));
+    rp.file(`models/entity/${part.slug}.geo.json`, json(part.geometry));
+    rp.file(`render_controllers/${part.slug}.render_controllers.json`, json(part.renderController));
+    bp.file(`entities/${part.slug}.json`, json(part.behaviorEntity));
+    bp.file(`items/${part.slug}.json`, json(part.item));
+  }
+  rp.file("textures/item_texture.json", json(itemTextures));
+  bp.file("scripts/main.js", buildMinecraftFramePlacementScript(Object.fromEntries(parts.map(part => [part.itemId, part.entityId]))));
+  const lang = parts.map(part => part.lang).join("");
+  const icon = await parts[0].itemTexture;
+  [rp, bp].forEach(pack => {
+    pack.file("texts/ja_JP.lang", lang);
+    pack.file("texts/en_US.lang", lang);
+    pack.file("pack_icon.png", icon);
+  });
+
+  const blob = await zip.generateAsync({
+    type: "blob",
+    mimeType: "application/octet-stream",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 }
+  });
+  return { blob, count: parts.length };
+}
+
 window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, forceDownload = false, shareOnly = false) {
   if (event) event.stopPropagation();
   if (!requireMinecraftAddonPremium()) return;
@@ -9910,6 +10142,13 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     const safeName = sanitizeMinecraftDownloadName(title || "kodomo_frame_art").toLowerCase();
     const baseBlockSlug = safeName.replace(/[^a-z0-9_]/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "frame_art";
     const resolvedAddonStyle = MINECRAFT_MOB_BETA_PUBLIC_ENABLED ? (forcedAddonStyle || resolveMinecraftAddonStyle(work)) : "wall";
+    if (resolvedAddonStyle === "wall" && getMinecraftBundleCount() > 1) {
+      const bundle = await buildMinecraftBundleAddon(work);
+      const bundleDeliveryMode = await shareOrDownloadMinecraftAddon(bundle.blob, buildUniqueMinecraftAddonFileName(work, `${bundle.count}_works`), work?.id || "", forceDownload, shareOnly);
+      showMinecraftInstallGuideAfterExport(`${bundle.count}作品`, resolvedAddonStyle, bundleDeliveryMode);
+      trackEvent("minecraft_bundle_addon_export", { count: bundle.count });
+      return;
+    }
     const addonOptionSeed = buildMinecraftAddonOptionSeed(resolvedAddonStyle);
     const blockSlug = buildMinecraftAddonStableSlug(baseBlockSlug, work, resolvedAddonStyle, addonOptionSeed);
     const isSolidExhibit = resolvedAddonStyle === "solid" || resolvedAddonStyle === "voxel";
@@ -9924,10 +10163,10 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
       : `壁画用 / ${wallSizeMeta.selectionLabel} / ${currentMinecraftSpriteCanvas.width}×${currentMinecraftSpriteCanvas.height}`;
     const packKindLabel = isVoxelExhibit ? "コドモカプセル 立体作品" : (isSolidExhibit ? "コドモカプセル 立体作品" : "コドモカプセル 壁画用");
     const packOptionName = isVoxelExhibit ? `${currentMinecraftVoxelGridSize}×${currentMinecraftVoxelGridSize} ${getMinecraftVoxelDisplaySizeMeta().label} ${mobTemplateMeta.label}` : wallSizeMeta.selectionLabel;
-    const packManifestName = `${packKindLabel} ${packOptionName} v324`.replace(/\s+/g, " ").trim().slice(0, 44);
+    const packManifestName = `${packKindLabel} ${packOptionName} v325`.replace(/\s+/g, " ").trim().slice(0, 44);
     const packDescription = isVoxelExhibit
-      ? `コドモカプセルで作成したMinecraft用の立体作品パック v324 / ${addonOptionLabel} です。`
-      : (isSolidExhibit ? `コドモカプセルで作成したMinecraft用の立体作品パック v324 / ${addonOptionLabel} です。` : `コドモカプセルで作成したMinecraft用の壁画用パック v324 / ${addonOptionLabel} です。`);
+      ? `コドモカプセルで作成したMinecraft用の立体作品パック v325 / ${addonOptionLabel} です。`
+      : (isSolidExhibit ? `コドモカプセルで作成したMinecraft用の立体作品パック v325 / ${addonOptionLabel} です。` : `コドモカプセルで作成したMinecraft用の壁画用パック v325 / ${addonOptionLabel} です。`);
     const textureKey = `kodomo_${blockSlug}`;
     const entitySuffix = isVoxelExhibit ? "voxel_exhibit" : (isSolidExhibit ? "solid_exhibit" : "wall_frame");
     const itemSuffix = isVoxelExhibit ? "voxel_item" : (isSolidExhibit ? "solid_item" : "frame_item");
@@ -9992,7 +10231,7 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     ), null, 2));
     bp.file("entities/" + blockSlug + "_" + entitySuffix + ".json", JSON.stringify(isSolidExhibit ? buildMinecraftSolidBehaviorEntity(entityId, displayName) : buildMinecraftBehaviorEntity(entityId, displayName), null, 2));
     bp.file("items/" + blockSlug + "_" + itemSuffix + ".json", JSON.stringify(buildMinecraftFramePlacerItem(itemId, itemTextureKey, itemDisplayName), null, 2));
-    bp.file("scripts/main.js", isSolidExhibit ? buildMinecraftSolidExhibitPlacementScript(itemId, entityId) : buildMinecraftFramePlacementScript(itemId, entityId));
+    bp.file("scripts/main.js", isSolidExhibit ? buildMinecraftSolidExhibitPlacementScript(itemId, entityId) : buildMinecraftFramePlacementScript({ [itemId]: entityId }));
     bp.file("texts/ja_JP.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     bp.file("texts/en_US.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     bp.file("pack_icon.png", frameItemTextureBlob);
@@ -10469,6 +10708,7 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   }
 
   currentMinecraftPreviewTarget = { workId, mediaIndex: preferredMediaIndex, requestedMediaIndex, sourceUrl };
+  resetMinecraftBundleSelection();
   currentMinecraftSpriteCanvas = null;
   currentMinecraftVoxelTextureInfo = null;
   const titleEl = document.getElementById("minecraftPreviewTitle");
