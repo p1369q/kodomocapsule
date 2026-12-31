@@ -7604,7 +7604,9 @@ function getMinecraftSolidHalfDepths(mask, cols, rows, scale) {
   for (let y = -1; y <= rows; y++) {
     for (let x = -1; x <= cols; x++) {
       const isInside = x >= 0 && y >= 0 && x < cols && y < rows && mask[y * cols + x];
-      (isInside ? filled : empty).push([x, y]);
+      if (isInside) filled.push([x, y]);
+      // 床につく下側は「ふち」に数えない。底が薄くなると、浮いて見えるため。
+      else if (y < rows) empty.push([x, y]);
     }
   }
   const cells = filled.map(([x, y]) => ({
@@ -8393,7 +8395,7 @@ function buildMinecraftAddonOptionSeed(addonStyle) {
   const textureSize = Number(currentMinecraftResolvedTextureSize) || 128;
   const options = addonStyle === "voxel"
     ? [
-        `grid:${currentMinecraftVoxelGridSize}`, `display:${currentMinecraftVoxelDisplaySize}`, `depth:${currentMinecraftVoxelReliefMode}`,
+        `placement:2`, `grid:${currentMinecraftVoxelGridSize}`, `display:${currentMinecraftVoxelDisplaySize}`, `depth:${currentMinecraftVoxelReliefMode}`,
         `flip:${currentMinecraftSolidSideFlipped}`, `photos:${buildMinecraftStableHash(currentMinecraftSolidModel?.photoKey)}`
       ]
     : [`texture:${textureSize}`, `wall:${getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection).key}`, `frame:${currentMinecraftFrameStyleSelection}`];
@@ -9320,7 +9322,35 @@ function getSnappedYaw(source) {
   } catch (e) { return 0; }
 }
 
-function placeExhibitNow(event) {
+function getHitHeight(event) {
+  try {
+    const y = Number(event.faceLocation?.y);
+    return y >= 0 && y <= 1 ? y : null;
+  } catch (e) { return null; }
+}
+
+function getBlockState(block, name) {
+  try { return block.permutation?.getState(name); } catch (e) { return undefined; }
+}
+
+// 雪・じゅうたん・ハーフブロックなど、背の低いブロックの上でも浮かないように、見えている上面の高さを返す。
+function getSurfaceHeight(block, hitHeight) {
+  const type = String(block.typeId || "").replace("minecraft:", "");
+  if (type === "snow_layer") {
+    const layers = Number(getBlockState(block, "height"));
+    if (layers >= 0 && layers <= 7) return (layers + 1) / 8;
+  }
+  if (type.endsWith("carpet")) return 1 / 16;
+  if (/^(short_grass|tallgrass|tall_grass|fern|large_fern|deadbush|leaf_litter)$/.test(type)) return 0;
+  if (type.endsWith("_slab") && !type.includes("double")) {
+    const half = getBlockState(block, "minecraft:vertical_half");
+    if (half === "bottom") return 0.5;
+    if (half === "top") return 1;
+  }
+  return hitHeight ?? 1;
+}
+
+function placeExhibitNow(event, hitHeight = getHitHeight(event)) {
   const source = event.source;
   const block = event.block;
   if (!source || !block || !isExhibitItem(event)) return;
@@ -9335,7 +9365,7 @@ function placeExhibitNow(event) {
   const loc = block.location;
   const dimension = block.dimension || source.dimension;
   if (!dimension) return;
-  const spawn = { x: loc.x + 0.5, y: loc.y + 1, z: loc.z + 0.5 };
+  const spawn = { x: loc.x + 0.5, y: loc.y + getSurfaceHeight(block, hitHeight), z: loc.z + 0.5 };
   // 作品の正面を、置いた人のほうへ向ける。
   const yaw = getSnappedYaw(source) > 0 ? getSnappedYaw(source) - 180 : getSnappedYaw(source) + 180;
 
@@ -9357,8 +9387,9 @@ function placeExhibitNow(event) {
 
 function placeExhibitBefore(event) {
   if (!event || !isExhibitItem(event)) return;
+  const hitHeight = getHitHeight(event);
   try { event.cancel = true; } catch (e) {}
-  system.run(() => placeExhibitNow(event));
+  system.run(() => placeExhibitNow(event, hitHeight));
 }
 
 function placeExhibitAfter(event) {
