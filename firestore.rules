@@ -87,19 +87,34 @@ service cloud.firestore {
         && isFamilyCreator(resource.data.familyId);
     }
 
+    // プランは決済サーバー(Admin SDK)だけがプレミアムにできる。利用者ができるのは現状維持と free への変更だけ。
+    function planOf(d) { return d.get('plan', 'free'); }
+    // 以前 users.plan に記録された支払い済みの人は、家族側へ引き継げる。users.plan 自体は本人が premium にできない。
+    function legacyPaid() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('plan', 'free') == 'premium';
+    }
+
     // User profile / current family selection / deletion reservation.
     match /users/{uid} {
-      allow read, create, update, delete: if isOwner(uid);
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && planOf(request.resource.data) == 'free';
+      allow update: if isOwner(uid)
+        && (planOf(request.resource.data) == 'free' || planOf(request.resource.data) == planOf(resource.data));
     }
 
     // Family group root document.
     match /families/{familyId} {
-      allow create: if isValidNewFamily();
+      allow create: if isValidNewFamily()
+        && (planOf(request.resource.data) == 'free' || legacyPaid());
       allow read: if canReadFamilyData(familyId);
 
       // Root document includes members, memberPermissions, plan, deletion settings.
       // Only the family creator / parent user can change it.
-      allow update, delete: if isFamilyCreator(familyId);
+      allow delete: if isFamilyCreator(familyId);
+      allow update: if isFamilyCreator(familyId)
+        && (planOf(request.resource.data) == 'free'
+          || planOf(request.resource.data) == planOf(resource.data)
+          || (!('plan' in resource.data) && legacyPaid()));
 
       match /children/{childId} {
         allow read: if canReadFamilyData(familyId);
