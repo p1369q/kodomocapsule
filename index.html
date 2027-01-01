@@ -6265,9 +6265,9 @@ function getMinecraftOutputModeMeta(mode = "auto") {
 
 function getMinecraftVoxelGridMeta(size = currentMinecraftVoxelGridSize) {
   const map = {
-    16: { label: "ざっくり", cells: 32, description: "大きめの四角で、いちばんマイクラらしい見た目です。" },
-    24: { label: "ふつう", cells: 56, description: "形の分かりやすさと軽さのバランスがよい、おすすめです。" },
-    32: { label: "こまかい", cells: 80, description: "細い所まで形が出ます。たくさん置くと、少し重くなることがあります。" }
+    16: { label: "ざっくり", cells: 40, description: "大きめの四角で、いちばんマイクラらしい見た目です。" },
+    24: { label: "ふつう", cells: 80, description: "形の分かりやすさと軽さのバランスがよい、おすすめです。" },
+    32: { label: "こまかい", cells: 96, description: "細い所まで形が出ます。たくさん置くと、少し重くなることがあります。" }
   };
   return map[size] || map[24];
 }
@@ -7531,7 +7531,7 @@ function drawMinecraftWallPreview(ctx, canvas, spriteCanvas) {
 let currentMinecraftSolidModel = null;
 let currentMinecraftSolidRequest = 0;
 let currentMinecraftSolidMessage = "";
-let currentMinecraftSolidView = { yaw: -28, pitch: 16 };
+let currentMinecraftSolidView = { yaw: -28, pitch: 9 };
 let currentMinecraftSolidSideFlipped = false;
 // 写真URL → 切り抜き結果（Promise）。設定を変えるたびに切り抜き直さないために持つ。
 let minecraftSolidArtCache = new Map();
@@ -7943,7 +7943,7 @@ function getMinecraftSolidSurfaces(front, mask, cols, rows) {
   }
   // マスの段差がガタガタにならないよう、同じ部品の中でならす。
   for (const surface of [near, far]) {
-    for (let step = 0; step < 2; step++) {
+    for (let step = 0; step < Math.max(2, Math.round(size / 20)); step++) {
       const before = surface.slice();
       inside.forEach(i => {
         const x = i % cols, y = Math.floor(i / cols);
@@ -8011,6 +8011,38 @@ function buildMinecraftSolidVoxels(front, side, top, grid) {
       far[i] = Math.max(near[i] + 1, Math.min(depth, Math.round(to[0] + (surfaces.far[i] - from[0]) * ratio)));
     });
   }
+  // 上の写真があれば、その輪郭からはみ出す所を、厚みを保ったまま内側へずらす。
+  if (top) {
+    const columns = Array.from({ length: width }, (_, x) => {
+      let first = -1, last = -1;
+      for (let z = 0; z < depth; z++) if (topMask[(depth - 1 - z) * width + x]) { if (first < 0) first = z; last = z + 1; }
+      return first < 0 ? null : [first, last];
+    });
+    inside.forEach(i => {
+      const x = i % width;
+      let span = null;
+      for (let step = 0; step < width && !span; step++) span = columns[x - step] || columns[x + step];
+      if (!span) return;
+      const thickness = Math.min(far[i] - near[i], span[1] - span[0]);
+      near[i] = Math.max(span[0], Math.min(span[1] - thickness, near[i]));
+      far[i] = near[i] + thickness;
+    });
+  }
+  // 1マスだけの出っ張りやへこみは、まわりにそろえて、光のしまを減らす。
+  for (const surface of [near, far]) {
+    for (let step = 0; step < 2; step++) {
+      const before = surface.slice();
+      inside.forEach(i => {
+        const x = i % width, y = Math.floor(i / width), around = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy, j = ny * width + nx;
+          if (nx >= 0 && ny >= 0 && nx < width && ny < height && mask[j] && surfaces.label[j] === surfaces.label[i]) around.push(before[j]);
+        }
+        if (around.length > 5) surface[i] = around.sort((a, b) => a - b)[around.length >> 1];
+      });
+    }
+  }
+  inside.forEach(i => { far[i] = Math.max(far[i], near[i] + 1); });
   // 手前の部品と奥の部品のあいだに、すき間ができないようにする。
   const reached = far.slice();
   inside.forEach(i => MINECRAFT_SOLID_NEIGHBORS.forEach(([dx, dy]) => {
@@ -8020,14 +8052,7 @@ function buildMinecraftSolidVoxels(front, side, top, grid) {
   far.set(reached);
   const cells = new Uint8Array(total * depth);
   inside.forEach(i => {
-    const x = i % width, y = Math.floor(i / width);
-    const isKept = z => (!sideMask || sideMask[y * depth + z]) && (!topMask || topMask[(depth - 1 - z) * width + x]);
-    let first = -1, last = -1;
-    for (let z = near[i]; z < far[i]; z++) if (isKept(z)) { cells[at(x, y, z)] = 1; if (first < 0) first = z; last = z + 1; }
-    // 正面の輪郭が欠けないよう、必ず1マスは残す。
-    if (first < 0) { first = Math.floor((near[i] + far[i]) / 2); last = first + 1; cells[at(x, y, first)] = 1; }
-    near[i] = first;
-    far[i] = last;
+    for (let z = near[i]; z < far[i]; z++) cells[at(i % width, Math.floor(i / width), z)] = 1;
   });
   return { cells, width, height, depth, near, far, label: surfaces.label };
 }
@@ -8147,7 +8172,7 @@ function buildMinecraftSolidBackPixels(pixels, { width, height, label }, p) {
   for (let i = 0; i < pixels.length / 4; i++) {
     const px = i % w, py = Math.floor(i / w);
     const grain = [0, 1, 2].map(c => pixels[i * 4 + c] - read(average, px, py, c));
-    const keep = Math.exp(-(((Math.abs(grain[0]) + Math.abs(grain[1]) + Math.abs(grain[2])) / 60) ** 2));
+    const keep = Math.exp(-(((Math.abs(grain[0]) + Math.abs(grain[1]) + Math.abs(grain[2])) / 40) ** 2));
     for (let c = 0; c < 3; c++) back[i * 4 + c] = read(base, px, py, c) + grain[c] * keep;
     back[i * 4 + 3] = 255;
   }
@@ -8158,7 +8183,7 @@ function buildMinecraftSolidBackPixels(pixels, { width, height, label }, p) {
 function buildMinecraftSolidAtlas(front, side, top, back, voxels, boxes) {
   const { cells, width, height, depth, near, far } = voxels;
   const p = Math.max(4, Math.min(12, Math.round(224 / Math.max(width, height)) * 2));
-  const q = Math.max(2, Math.min(4, Math.round(112 / Math.max(width, height)))), w = width * p, h = height * p;
+  const q = Math.max(1, Math.min(4, Math.round(112 / Math.max(width, height)))), w = width * p, h = height * p;
   const frontPixels = getCanvasPixels(fillMinecraftSolidColors(front.canvas, w, h));
   const backPixels = back ? getCanvasPixels(fillMinecraftSolidColors(back.canvas, w, h, true)) : buildMinecraftSolidBackPixels(frontPixels, voxels, p);
   const sidePixels = side && getCanvasPixels(fillMinecraftSolidColors(side.canvas, depth * q, height * q));
@@ -8260,8 +8285,8 @@ function buildMinecraftSolidAtlas(front, side, top, back, voxels, boxes) {
       const hasNext = nextX >= 0 && nextY >= 0 && nextX < width && far[next] > near[next];
       const isHidden = hasNext && isFilled(nextX, nextY, cell[2]);
       const isStep = isHidden || hasNext && (point[2] < near[next] ? near[next] - near[i] <= 3 : point[2] > far[next] && far[i] - far[next] <= 3);
-      // ほかの四角に隠れる所は、つなぎ目に線が見えないよう、影をつけない。
-      const shade = isHidden ? 1 : getShade(cell, normal, along, across, u, v, 0.08);
+      // ほかの四角に隠れる所は、つなぎ目に線が見えないよう、くぼみの影をつけない。
+      const shade = (isHidden ? 1 : getShade(cell, normal, along, across, u, v, 0.08)) * (isStep ? (point[2] < (near[i] + far[i]) / 2 ? frontSlopes[i] : backSlopes[i]) : 0.84);
       if (isSide && sidePixels && !isStep) {
         put(patch.x + px, patch.y + py, sidePixels, (Math.floor(point[1] * q) * depth * q + Math.floor(point[2] * q)) * 4, shade);
         continue;
@@ -8445,10 +8470,39 @@ async function refreshMinecraftSolidModel(isNew = false) {
 
 let minecraftSolidRenderer = null;
 
+// プレビューの景色に使う、16×16ドットの絵。左から 草の上面・草つきの土・木の幹・葉・花。
+function buildMinecraftSceneTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 80;
+  canvas.height = 16;
+  const ctx = canvas.getContext("2d");
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const dot = (tile, x, y, colors) => {
+    ctx.fillStyle = colors[Math.floor(random() * colors.length)];
+    ctx.fillRect(tile * 16 + x, y, 1, 1);
+  };
+  const grass = ["#5f9e3a", "#69a842", "#578f35", "#74b34b", "#63a23d", "#4f8530"];
+  const dirt = ["#866043", "#79553a", "#966c4a", "#6b4a33"];
+  for (let x = 0; x < 16; x++) {
+    const edge = 2 + Math.floor(random() * 3);
+    for (let y = 0; y < 16; y++) {
+      dot(0, x, y, grass);
+      dot(1, x, y, y < edge ? grass : dirt);
+      dot(2, x, y, x % 4 === 0 ? ["#4d3a22", "#564126"] : ["#6b5232", "#745938", "#62492b"]);
+      if (random() > 0.1) dot(3, x, y, ["#3f7a2a", "#4a8a31", "#356a23", "#2f5f1f"]);
+    }
+  }
+  for (let y = 7; y < 16; y++) dot(4, 8, y, ["#3f7a2a"]);
+  [[7, 4], [8, 4], [9, 4], [6, 5], [7, 5], [9, 5], [10, 5], [7, 6], [8, 6], [9, 6], [8, 3]].forEach(([x, y]) => dot(4, x, y, ["#e9483b", "#d93a30"]));
+  dot(4, 8, 5, ["#ffd84a"]);
+  return canvas;
+}
+
 function getMinecraftSolidRenderer() {
   if (minecraftSolidRenderer && !minecraftSolidRenderer.gl.isContextLost()) return minecraftSolidRenderer;
   const canvas = document.createElement("canvas");
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, stencil: true });
   if (!gl) return null;
   const compile = (type, source) => {
     const shader = gl.createShader(type);
@@ -8459,10 +8513,11 @@ function getMinecraftSolidRenderer() {
   const program = gl.createProgram();
   gl.attachShader(program, compile(gl.VERTEX_SHADER, `
     attribute vec3 position; attribute vec2 uv; attribute vec4 color;
-    uniform vec3 center; uniform vec4 turn; uniform vec2 zoom;
+    uniform vec3 center; uniform vec4 turn; uniform vec2 zoom; uniform float shadow;
     varying vec2 vUv; varying vec4 vColor;
     void main() {
-      vec3 p = position - center;
+      // 影は、日光の向きに沿って地面へ倒した形で描く。
+      vec3 p = (shadow > 0.0 ? vec3(position.x + position.y * 0.6, 0.01, position.z - position.y * 0.75) : position) - center;
       p = vec3(p.x * turn.x + p.z * turn.y, p.y, p.z * turn.x - p.x * turn.y);
       p = vec3(p.x, p.y * turn.z - p.z * turn.w, p.z * turn.z + p.y * turn.w);
       gl_Position = vec4(p.xy * zoom, -p.z * 0.05, 1.0 - p.z * zoom.y * 0.12);
@@ -8470,10 +8525,11 @@ function getMinecraftSolidRenderer() {
     }`));
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `
     precision mediump float;
-    uniform sampler2D atlas; varying vec2 vUv; varying vec4 vColor;
+    uniform sampler2D atlas; uniform float shade; varying vec2 vUv; varying vec4 vColor;
     void main() {
-      vec3 base = vUv.x < 0.0 ? vec3(1.0) : texture2D(atlas, vUv).rgb;
-      gl_FragColor = vec4(base * vColor.rgb * vColor.a, vColor.a);
+      vec4 base = texture2D(atlas, vUv);
+      if (base.a < 0.5) discard;
+      gl_FragColor = shade > 0.0 ? vec4(0.0, 0.05, 0.1, 1.0) * shade : vec4(base.rgb * vColor.rgb * vColor.a, vColor.a);
     }`));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
@@ -8484,13 +8540,19 @@ function getMinecraftSolidRenderer() {
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location, size, gl.FLOAT, false, 36, offset);
   });
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
-    .forEach(([key, value]) => gl.texParameteri(gl.TEXTURE_2D, key, value));
+  const [sceneTexture, modelTexture] = [0, 1].map(() => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+      .forEach(([key, value]) => gl.texParameteri(gl.TEXTURE_2D, key, value));
+    return texture;
+  });
+  gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildMinecraftSceneTexture());
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  minecraftSolidRenderer = { canvas, gl, program, model: null, modelVertices: 0 };
+  minecraftSolidRenderer = { canvas, gl, program, sceneTexture, modelTexture, model: null, modelVertices: 0 };
   return minecraftSolidRenderer;
 }
 
@@ -8498,20 +8560,58 @@ function getMinecraftSolidRenderer() {
 function buildMinecraftSolidVertices(model) {
   const out = [];
   const quad = (corners, uvs, color) => [0, 1, 2, 0, 2, 3].forEach(i => out.push(...corners[i], ...uvs[i], ...color));
-  // 床の1マスは、Minecraftの1ブロック。
-  const noUv = [[-1, -1], [-1, -1], [-1, -1], [-1, -1]];
-  const reach = 6;
-  for (let z = -reach; z < reach; z++) {
-    for (let x = -reach; x < reach; x++) {
-      const fade = Math.max(0, 1 - Math.hypot(x + 0.5, z + 0.5) / reach);
-      if (!fade) continue;
-      const tone = (x + z) & 1 ? [0.74, 0.83, 0.62] : [0.68, 0.78, 0.55];
-      quad([[x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1]], noUv, [...tone, Math.min(1, fade * 1.6)]);
+  const tile = index => [[index / 5 + 0.001, 0.01], [(index + 1) / 5 - 0.001, 0.01], [(index + 1) / 5 - 0.001, 0.99], [index / 5 + 0.001, 0.99]];
+  // 床の1マスは、Minecraftの1ブロック。作品は、置いたときと同じようにブロックの真ん中に立つ。
+  const reach = 20;
+  for (let z = -reach; z <= reach; z++) {
+    for (let x = -reach; x <= reach; x++) {
+      const fade = Math.min(1, Math.max(0, 1 - Math.hypot(x, z) / reach) * 2.5);
+      if (fade) quad([[x - 0.5, 0, z - 0.5], [x + 0.5, 0, z - 0.5], [x + 0.5, 0, z + 0.5], [x - 0.5, 0, z + 0.5]], tile(0), [1, 1, 1, fade]);
     }
   }
   const floorVertices = out.length / 9;
   const { texture_width: tw, texture_height: th } = model.geometry.description;
   const shade = { up: 1, north: 0.94, south: 0.86, east: 0.76, west: 0.76, down: 0.55 };
+  // 大きさを比べられるよう、まわりに1ブロックの段差・木・花を置く。
+  const scenery = [];
+  const addScenery = (x, z, draw) => {
+    const start = out.length / 9;
+    draw();
+    scenery.push({ x, z, start, count: out.length / 9 - start });
+  };
+  const addBlock = (x, y, z, side, top) => {
+    const [x0, x1, y1, z0, z1] = [x - 0.5, x + 0.5, y + 1, z - 0.5, z + 0.5];
+    const gray = value => [value, value, value, 1];
+    quad([[x0, y1, z1], [x1, y1, z1], [x1, y, z1], [x0, y, z1]], tile(side), gray(0.88));
+    quad([[x1, y1, z0], [x0, y1, z0], [x0, y, z0], [x1, y, z0]], tile(side), gray(0.8));
+    quad([[x0, y1, z0], [x0, y1, z1], [x0, y, z1], [x0, y, z0]], tile(side), gray(0.68));
+    quad([[x1, y1, z1], [x1, y1, z0], [x1, y, z0], [x1, y, z1]], tile(side), gray(0.68));
+    quad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], tile(top), gray(1));
+    quad([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], tile(side), gray(0.55));
+  };
+  const far = Math.ceil(Math.hypot(model.geometry.blocks.width, model.geometry.blocks.depth) / 2);
+  // 四方のどこから見ても、奥に景色が見えるようにする。
+  [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([fx, fz], side) => {
+    const place = (across, away) => [fx * away - fz * across, fz * away + fx * across];
+    const steps = [[-2, 3], [-3, 3], [-3, 4], [-2, 4], [-4, 4], [-1, 4]];
+    steps.forEach(([across, away]) => {
+      const [x, z] = place(across, far + away);
+      addScenery(x, z, () => addBlock(x, 0, z, 1, 0));
+    });
+    const [treeX, treeZ] = place(side % 2 ? 2 : 3, far + 5);
+    addScenery(treeX, treeZ, () => {
+      for (let y = 0; y < 4; y++) addBlock(treeX, y, treeZ, 2, 2);
+      for (let y = 2; y < 5; y++) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+        if ((dx || dz || y === 4) && (y < 4 || !dx || !dz)) addBlock(treeX + dx, y, treeZ + dz, 3, 3);
+      }
+    });
+    [[1, 1], [2, 3], [-1, 2]].forEach(([across, away]) => {
+      const [x, z] = place(across, far + away);
+      addScenery(x, z, () => [[0.3, 0.3], [0.3, -0.3]].forEach(([dx, dz]) =>
+        quad([[x - dx, 0.8, z - dz], [x + dx, 0.8, z + dz], [x + dx, 0, z + dz], [x - dx, 0, z - dz]], tile(4), [1, 1, 1, 1])));
+    });
+  });
+  const modelStart = out.length / 9;
   model.geometry.cubes.forEach(({ origin, size, uv }) => {
     const [x0, y0, z1] = [origin[0] / 16, origin[1] / 16, -origin[2] / 16];
     const [x1, y1, z0] = [x0 + size[0] / 16, y0 + size[1] / 16, z1 - size[2] / 16];
@@ -8529,7 +8629,7 @@ function buildMinecraftSolidVertices(model) {
       quad(corners[name], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [shade[name], shade[name], shade[name], 1]);
     });
   });
-  return { data: new Float32Array(out), floorVertices };
+  return { data: new Float32Array(out), floorVertices, scenery, modelStart };
 }
 
 function renderMinecraftSolidModel(model, width, height, { showFloor = true, view = currentMinecraftSolidView } = {}) {
@@ -8537,31 +8637,54 @@ function renderMinecraftSolidModel(model, width, height, { showFloor = true, vie
   if (!renderer) return null;
   const { canvas, gl, program } = renderer;
   if (renderer.model !== model) {
-    const { data, floorVertices } = buildMinecraftSolidVertices(model);
+    const { data, floorVertices, scenery, modelStart } = buildMinecraftSolidVertices(model);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.bindTexture(gl.TEXTURE_2D, renderer.modelTexture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, model.atlas);
-    Object.assign(renderer, { model, floorVertices, modelVertices: data.length / 9 - floorVertices });
+    Object.assign(renderer, { model, floorVertices, scenery, modelStart, modelVertices: data.length / 9 - modelStart });
   }
   if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   gl.viewport(0, 0, width, height);
   gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   const uniform = name => gl.getUniformLocation(program, name);
   const { blocks } = model.geometry;
   const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
   // どの向きに回しても枠からはみ出さない大きさにする。
   const spanX = Math.hypot(blocks.width, blocks.depth);
   const spanY = blocks.height * Math.cos(pitch) + spanX * Math.sin(Math.abs(pitch));
-  const zoom = Math.min(height * 1.7 / spanY, width * 1.7 / spanX);
+  const fit = showFloor ? 1.5 : 1.7;
+  const zoom = Math.min(height * fit / spanY, width * fit / spanX);
   gl.uniform3f(uniform("center"), 0, blocks.height / 2, 0);
   gl.uniform4f(uniform("turn"), Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
   gl.uniform2f(uniform("zoom"), zoom / width, zoom / height);
   if (showFloor) {
-    gl.depthMask(false);
+    // 作品より手前にある景色は、作品をかくすので描かない。
+    const scenery = renderer.scenery.filter(({ x, z }) => z * Math.cos(yaw) - x * Math.sin(yaw) < 0.5);
+    const drawShapes = () => scenery.forEach(({ start, count }) => gl.drawArrays(gl.TRIANGLES, start, count));
+    const setShadow = value => {
+      gl.uniform1f(uniform("shadow"), value);
+      gl.uniform1f(uniform("shade"), value);
+    };
+    gl.bindTexture(gl.TEXTURE_2D, renderer.sceneTexture);
+    gl.disable(gl.DEPTH_TEST);
     gl.drawArrays(gl.TRIANGLES, 0, renderer.floorVertices);
-    gl.depthMask(true);
+    // 影は重なっても濃くならないよう、同じ所には1回だけ描く。
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.EQUAL, 0, 255);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    setShadow(0.38);
+    drawShapes();
+    gl.bindTexture(gl.TEXTURE_2D, renderer.modelTexture);
+    gl.drawArrays(gl.TRIANGLES, renderer.modelStart, renderer.modelVertices);
+    setShadow(0);
+    gl.disable(gl.STENCIL_TEST);
+    gl.enable(gl.DEPTH_TEST);
+    gl.bindTexture(gl.TEXTURE_2D, renderer.sceneTexture);
+    drawShapes();
   }
-  gl.drawArrays(gl.TRIANGLES, renderer.floorVertices, renderer.modelVertices);
+  gl.bindTexture(gl.TEXTURE_2D, renderer.modelTexture);
+  gl.drawArrays(gl.TRIANGLES, renderer.modelStart, renderer.modelVertices);
   return canvas;
 }
 
@@ -8570,10 +8693,17 @@ function drawMinecraftVoxelExhibitPreview(ctx, canvas) {
   canvas.width = Math.round((canvas.clientWidth || 320) * pixelRatio);
   canvas.height = Math.round((canvas.clientHeight || 320) * pixelRatio);
   const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  sky.addColorStop(0, "#dbeafe");
-  sky.addColorStop(1, "#f8fafc");
+  sky.addColorStop(0, "#79a6ff");
+  sky.addColorStop(0.6, "#c3dbff");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // 四角い雲。向きを変えると、いっしょに流れる。
+  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+  const cloud = canvas.width / 24;
+  [[2, 1, 5], [3, 0.5, 2], [13, 2, 4], [14, 1.5, 4], [25, 0.8, 6], [27, 1.3, 5]].forEach(([x, y, w]) => {
+    const left = (((x - currentMinecraftSolidView.yaw * 0.3) % 32) + 32) % 32 - 6;
+    ctx.fillRect(Math.round(left * cloud), Math.round(y * cloud), Math.round(w * cloud), Math.round(cloud * 0.8));
+  });
   let message = currentMinecraftSolidMessage;
   if (currentMinecraftSolidModel) {
     const rendered = renderMinecraftSolidModel(currentMinecraftSolidModel, canvas.width, canvas.height);
@@ -10497,7 +10627,7 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   currentMinecraftSpriteCanvas = null;
   currentMinecraftSolidModel = null;
   currentMinecraftSolidSideFlipped = false;
-  currentMinecraftSolidView = { yaw: -28, pitch: 16 };
+  currentMinecraftSolidView = { yaw: -28, pitch: 9 };
   minecraftSolidArtCache = new Map();
   bindMinecraftSolidPreviewControls();
   const titleEl = document.getElementById("minecraftPreviewTitle");
