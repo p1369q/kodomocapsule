@@ -1140,7 +1140,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v326</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v328</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1780,6 +1780,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span id="minecraftViewPillFront" class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">⬜ 正面</span>
           <span id="minecraftViewPillSide" class="px-2 py-1 rounded-full bg-slate-50 text-slate-400 border border-slate-100">↔️ 横</span>
           <span id="minecraftViewPillTop" class="px-2 py-1 rounded-full bg-slate-50 text-slate-400 border border-slate-100">⬆️ 上</span>
+          <span id="minecraftViewPillBack" class="px-2 py-1 rounded-full bg-slate-50 text-slate-400 border border-slate-100">🔙 うしろ</span>
         </div>
       </div>
       <button onclick="closeMinecraftPixelPreview()" class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 text-lg font-bold shrink-0">✕</button>
@@ -2287,7 +2288,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v326",
+        app_version: "v328",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -5433,6 +5434,7 @@ function eraseArtworkBackground(canvas, found) {
   const cropped = document.createElement("canvas");
   cropped.width = right - left + 1; cropped.height = bottom - top + 1;
   cropped.getContext("2d").drawImage(output, -left, -top);
+  cropped.artworkOffset = [left, top];
   return cropped;
 }
 
@@ -5591,7 +5593,7 @@ function makeStoredMediaItem(type, url, originalUrl = null) {
 
 function finalizeStoredMediaItem(sourceItem, storedItem) {
   const view = sourceItem && typeof sourceItem.solidView === "string" ? sourceItem.solidView : "";
-  if (["front", "side", "top", "other"].includes(view)) storedItem.solidView = view;
+  if (["front", "side", "top", "back", "other"].includes(view)) storedItem.solidView = view;
   return storedItem;
 }
 
@@ -5908,15 +5910,15 @@ function getSolidMediaViewMeta(value) {
 window.setSolidMediaView = function(index, value) {
   const item = base64MediaArray[index];
   if (!item) return;
-  item.solidView = ["front", "side", "top", "other"].includes(value) ? value : "other";
+  item.solidView = ["front", "side", "top", "back", "other"].includes(value) ? value : "other";
   trackEvent("solid_media_view_changed", { media_index: index, solid_view: item.solidView });
 };
 
 function buildSolidMediaViewSelect(index, item) {
   if (getArtworkShapeValue() !== "solid" || item.type !== "image") return "";
-  const value = ["front", "side", "top", "other"].includes(item.solidView) ? item.solidView : (index === 0 ? "front" : "other");
+  const value = ["front", "side", "top", "back", "other"].includes(item.solidView) ? item.solidView : (index === 0 ? "front" : "other");
   item.solidView = value;
-  return `<div class="mt-1.5"><select onchange="setSolidMediaView(${index}, this.value)" class="w-full rounded-xl border border-emerald-100 bg-emerald-50 px-2 py-1.5 text-[10px] font-bold text-emerald-800"><option value="front" ${value === "front" ? "selected" : ""}>⬜ 正面</option><option value="side" ${value === "side" ? "selected" : ""}>↔️ 横</option><option value="top" ${value === "top" ? "selected" : ""}>⬆️ 上</option><option value="other" ${value === "other" ? "selected" : ""}>📷 その他</option></select></div>`;
+  return `<div class="mt-1.5"><select onchange="setSolidMediaView(${index}, this.value)" class="w-full rounded-xl border border-emerald-100 bg-emerald-50 px-2 py-1.5 text-[10px] font-bold text-emerald-800"><option value="front" ${value === "front" ? "selected" : ""}>⬜ 正面</option><option value="side" ${value === "side" ? "selected" : ""}>↔️ 横</option><option value="top" ${value === "top" ? "selected" : ""}>⬆️ 上</option><option value="back" ${value === "back" ? "selected" : ""}>🔙 うしろ</option><option value="other" ${value === "other" ? "selected" : ""}>📷 その他</option></select></div>`;
 }
 
 function getMediaSourceUrl(media) {
@@ -6263,9 +6265,9 @@ function getMinecraftOutputModeMeta(mode = "auto") {
 
 function getMinecraftVoxelGridMeta(size = currentMinecraftVoxelGridSize) {
   const map = {
-    16: { label: "ざっくり", description: "大きめの四角で、いちばんマイクラらしい見た目です。" },
-    24: { label: "ふつう", description: "形の分かりやすさと軽さのバランスがよい、おすすめです。" },
-    32: { label: "こまかい", description: "細い所まで形が出ます。たくさん置くと、少し重くなることがあります。" }
+    16: { label: "ざっくり", cells: 32, description: "大きめの四角で、いちばんマイクラらしい見た目です。" },
+    24: { label: "ふつう", cells: 56, description: "形の分かりやすさと軽さのバランスがよい、おすすめです。" },
+    32: { label: "こまかい", cells: 80, description: "細い所まで形が出ます。たくさん置くと、少し重くなることがあります。" }
   };
   return map[size] || map[24];
 }
@@ -6281,9 +6283,9 @@ function getMinecraftVoxelDisplaySizeMeta(mode = currentMinecraftVoxelDisplaySiz
 
 function getMinecraftVoxelReliefMeta(mode = currentMinecraftVoxelReliefMode) {
   const map = {
-    standard: { label: "うすめ", description: "折り紙や切り紙に向いています。", depthScale: 0.35 },
-    clear: { label: "ふつう", description: "迷ったら、これがおすすめです。", depthScale: 0.65 },
-    real: { label: "ふっくら", description: "紙コップや粘土など、丸い作品に向いています。", depthScale: 1 }
+    standard: { label: "うすめ", description: "折り紙や切り紙に向いています。", depthScale: 0.5 },
+    clear: { label: "ふつう", description: "迷ったら、これがおすすめです。", depthScale: 1 },
+    real: { label: "ふっくら", description: "紙コップや粘土など、丸い作品に向いています。", depthScale: 1.4 }
   };
   return map[mode] || map.clear;
 }
@@ -7526,7 +7528,6 @@ function drawMinecraftWallPreview(ctx, canvas, spriteCanvas) {
 
 // v326: 立体作品。写真から作品の形を切り抜き、小さな四角を積んだ立体にする。
 // プレビューは .mcaddon に入れる形状データとテクスチャをそのまま描くので、実物と同じ形になる。
-const MINECRAFT_SOLID_CELL_PIXELS = 8;
 let currentMinecraftSolidModel = null;
 let currentMinecraftSolidRequest = 0;
 let currentMinecraftSolidMessage = "";
@@ -7535,16 +7536,16 @@ let currentMinecraftSolidSideFlipped = false;
 // 写真URL → 切り抜き結果（Promise）。設定を変えるたびに切り抜き直さないために持つ。
 let minecraftSolidArtCache = new Map();
 
-function getMinecraftSolidArt(sourceUrl) {
+function getMinecraftSolidArt(sourceUrl, isFront = false) {
   if (!minecraftSolidArtCache.has(sourceUrl)) {
-    const art = loadMinecraftSolidArt(sourceUrl);
+    const art = loadMinecraftSolidArt(sourceUrl, isFront);
     minecraftSolidArtCache.set(sourceUrl, art);
     art.catch(() => minecraftSolidArtCache.delete(sourceUrl));
   }
   return minecraftSolidArtCache.get(sourceUrl);
 }
 
-async function loadMinecraftSolidArt(sourceUrl) {
+async function loadMinecraftSolidArt(sourceUrl, isFront) {
   const img = await loadMinecraftImageForAnalysis(sourceUrl);
   const photo = document.createElement("canvas");
   photo.width = img.width;
@@ -7555,7 +7556,10 @@ async function loadMinecraftSolidArt(sourceUrl) {
   if (getMinecraftSolidClearRatio(canvas) > 0.02) return { canvas: cropMinecraftSolidArt(canvas), isShapeFound: true };
   try {
     const cutout = await cutOutArtworkCanvas(canvas, { isSolid: true, allowShape: true, isRequested: true });
-    if (cutout?.isTransparent) return { canvas: cropMinecraftSolidArt(cutout.canvas), isShapeFound: true };
+    if (cutout?.isTransparent) {
+      const restored = isFront ? await restoreMinecraftSolidParts(canvas, cutout.canvas).catch(() => cutout.canvas) : cutout.canvas;
+      return { canvas: cropMinecraftSolidArt(restored), isShapeFound: true };
+    }
   } catch (err) {
     console.warn("Minecraft solid cutout skipped:", err);
     // 通信の失敗などは、次に開いたときにもう一度試す。
@@ -7598,162 +7602,503 @@ function getMinecraftSolidMask(canvas, cols, rows) {
   return mask;
 }
 
-// 横の写真がないときの、各マスの厚み（中心から手前までのマス数）。太い所ほど厚く、ふちは薄く丸める。
-function getMinecraftSolidHalfDepths(mask, cols, rows, scale) {
-  const filled = [], empty = [];
-  for (let y = -1; y <= rows; y++) {
-    for (let x = -1; x <= cols; x++) {
-      const isInside = x >= 0 && y >= 0 && x < cols && y < rows && mask[y * cols + x];
-      if (isInside) filled.push([x, y]);
-      // 床につく下側は「ふち」に数えない。底が薄くなると、浮いて見えるため。
-      else if (y < rows) empty.push([x, y]);
+// v328: 写真1枚から、作品の手前と奥のでこぼこを推定する。写真は外部へ送らず、この端末の中だけで処理する。
+// 推定モデル(Depth Anything V2 Small)は assets/depth/ から、立体を作るときに初めて読み込む。
+const MINECRAFT_DEPTH_MODEL_URL = new URL("assets/depth/depth-anything-v2-small.onnx", document.baseURI).href;
+const MINECRAFT_DEPTH_SIZE = 308;
+let minecraftDepthSessionPromise = null;
+let minecraftDepthStartedAt = 0;
+
+function loadMinecraftDepthSession() {
+  if (!minecraftDepthSessionPromise) {
+    minecraftDepthStartedAt = Date.now();
+    minecraftDepthSessionPromise = loadArtworkCutoutSession()
+      .then(() => window.ort.InferenceSession.create(MINECRAFT_DEPTH_MODEL_URL, { executionProviders: ["wasm"] }));
+    // 通信の失敗などは、次に開いたときにもう一度試す。
+    minecraftDepthSessionPromise.catch(() => { minecraftDepthSessionPromise = null; });
+  }
+  return minecraftDepthSessionPromise;
+}
+
+// 通信が遅いときは待たせすぎず、今回は輪郭だけで作る。読み込みは続くので、次は使える。
+function waitForMinecraftDepthSession(limitMs = 60000) {
+  const session = loadMinecraftDepthSession();
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("でこぼこの準備に時間がかかっています")), Math.max(0, minecraftDepthStartedAt + limitMs - Date.now()));
+  });
+  return Promise.race([session, timeout]).finally(() => clearTimeout(timer));
+}
+
+// 手前ほど大きい値を、切り抜いた写真と同じ範囲で返す。まわりは灰色で埋めて、作品だけを見せる。
+async function findMinecraftSolidDepth(canvas, padding = 1.25) {
+  const session = await waitForMinecraftDepthSession();
+  const size = MINECRAFT_DEPTH_SIZE;
+  const scale = size / (Math.max(canvas.width, canvas.height) * padding);
+  const width = Math.max(1, Math.round(canvas.width * scale)), height = Math.max(1, Math.round(canvas.height * scale));
+  const left = Math.floor((size - width) / 2), top = Math.floor((size - height) / 2);
+  const padded = document.createElement("canvas");
+  padded.width = padded.height = size;
+  const ctx = padded.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#808080";
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(resampleArtworkCanvas(canvas, width, height), left, top);
+  const pixels = getCanvasPixels(padded);
+  const input = new Float32Array(size * size * 3);
+  const mean = [0.485, 0.456, 0.406], spread = [0.229, 0.224, 0.225];
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < size * size; i++) input[c * size * size + i] = (pixels[i * 4 + c] / 255 - mean[c]) / spread[c];
+  }
+  const result = await session.run({ [session.inputNames[0]]: new window.ort.Tensor("float32", input, [1, 3, size, size]) });
+  const all = result[session.outputNames[0]].data;
+  const data = new Float32Array(width * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data[y * width + x] = all[(y + top) * size + x + left];
+  return { data, width, height };
+}
+
+// 背景を消すときに欠けた葉や飾りを、でこぼこの情報から取り戻す。
+// 作品とつながっていて、同じ高さの背景よりはっきり手前にある所を足す。迷うときは何もしない。
+async function restoreMinecraftSolidParts(photo, cutout) {
+  const { data, width, height } = await findMinecraftSolidDepth(photo, 1);
+  const whole = document.createElement("canvas");
+  whole.width = photo.width;
+  whole.height = photo.height;
+  whole.getContext("2d", { willReadFrequently: true }).drawImage(cutout, ...cutout.artworkOffset);
+  const small = getCanvasPixels(resampleArtworkCanvas(whole, width, height));
+  const mask = new Uint8Array(width * height);
+  let area = 0;
+  for (let i = 0; i < mask.length; i++) if (small[i * 4 + 3] >= 128) { mask[i] = 1; area++; }
+  const sorted = Array.from(data).filter((v, i) => mask[i]).sort((a, b) => a - b);
+  const typical = sorted[sorted.length >> 1];
+  const isNear = new Uint8Array(mask.length);
+  for (let y = 0; y < height; y++) {
+    const row = [];
+    for (let x = 0; x < width; x++) if (!mask[y * width + x]) row.push(data[y * width + x]);
+    if (row.length < width * 0.15) continue;
+    const behind = row.sort((a, b) => a - b)[Math.floor(row.length * 0.3)];
+    // 机の上など、背景も同じくらい手前にある行では足さない。
+    if (behind > typical * 0.55) continue;
+    for (let x = 0; x < width; x++) isNear[y * width + x] = data[y * width + x] > behind + (typical - behind) * 0.5 ? 1 : 0;
+  }
+  const added = mask.slice(), stack = [];
+  for (let i = 0; i < mask.length; i++) if (mask[i]) stack.push(i);
+  let extra = 0, border = 0;
+  while (stack.length) {
+    const i = stack.pop(), x = i % width, y = Math.floor(i / width);
+    for (const [dx, dy] of MINECRAFT_SOLID_NEIGHBORS) {
+      const nx = x + dx, ny = y + dy, j = ny * width + nx;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height || added[j] || !isNear[j]) continue;
+      added[j] = 1;
+      extra++;
+      if (nx === 0 || ny === 0 || nx === width - 1 || ny === height - 1) border++;
+      stack.push(j);
     }
   }
-  const cells = filled.map(([x, y]) => ({
-    x, y, edge: Math.sqrt(empty.reduce((min, [ex, ey]) => Math.min(min, (ex - x) ** 2 + (ey - y) ** 2), Infinity)) - 0.5
-  }));
-  const half = new Float32Array(cols * rows);
-  cells.forEach(cell => {
-    // そのマスを含む、作品の中に収まるいちばん大きな円の半径。
-    const radius = cells.reduce((max, other) => (other.edge > max && Math.hypot(other.x - cell.x, other.y - cell.y) < other.edge ? other.edge : max), cell.edge);
-    half[cell.y * cols + cell.x] = Math.max(1, scale * Math.sqrt(radius ** 2 - (radius - cell.edge) ** 2));
-  });
-  return half;
+  if (extra < area * 0.02 || extra > area * 1.5 || border > (width + height) * 0.15) return cutout;
+  const patch = document.createElement("canvas");
+  patch.width = width;
+  patch.height = height;
+  const patchCtx = patch.getContext("2d");
+  const image = patchCtx.createImageData(width, height);
+  for (let i = 0; i < added.length; i++) image.data[i * 4 + 3] = added[i] && !mask[i] ? 255 : 0;
+  patchCtx.putImageData(image, 0, 0);
+  const extraArt = document.createElement("canvas");
+  extraArt.width = photo.width;
+  extraArt.height = photo.height;
+  const ctx = extraArt.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(patch, 0, 0, photo.width, photo.height);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.drawImage(photo, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(whole, 0, 0);
+  return extraArt;
 }
 
-// 1行の中で、作品が続いている範囲を [始まり, 終わり+1] で返す。
-function getMinecraftSolidRuns(mask, cols, row) {
-  const runs = [];
-  for (let x = 0; x < cols; x++) {
-    if (!mask[row * cols + x]) continue;
-    const start = x;
-    while (x < cols && mask[row * cols + x]) x++;
-    runs.push([start, x]);
+const MINECRAFT_SOLID_NEIGHBORS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+// つながったマスのまとまりに番号をつける。isJoined で、となり同士をつなぐかを決める。
+function labelMinecraftSolidParts(mask, cols, rows, isJoined = () => true) {
+  const label = new Int32Array(cols * rows).fill(-1);
+  const parts = [];
+  for (let start = 0; start < mask.length; start++) {
+    if (!mask[start] || label[start] >= 0) continue;
+    const id = parts.length, cells = [start];
+    label[start] = id;
+    for (let n = 0; n < cells.length; n++) {
+      const x = cells[n] % cols, y = Math.floor(cells[n] / cols);
+      for (const [dx, dy] of MINECRAFT_SOLID_NEIGHBORS) {
+        const nx = x + dx, ny = y + dy, j = ny * cols + nx;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || !mask[j] || label[j] >= 0 || !isJoined(cells[n], j)) continue;
+        label[j] = id;
+        cells.push(j);
+      }
+    }
+    parts.push(cells);
   }
-  return runs;
+  return { label, parts };
 }
 
+// 切り抜きの小さな穴とゴミを直し、離れた部分は細いひもでつないで、宙に浮かないようにする。
+function repairMinecraftSolidMask(mask, cols, rows) {
+  const count = mask.reduce((sum, v) => sum + v, 0);
+  const holes = labelMinecraftSolidParts(mask.map(v => 1 - v), cols, rows).parts;
+  holes.forEach(cells => {
+    const isOutside = cells.some(i => i % cols === 0 || i % cols === cols - 1 || i < cols || i >= cols * (rows - 1));
+    if (cells.length <= (isOutside ? 1 : Math.max(2, count * 0.006))) cells.forEach(i => { mask[i] = 1; });
+  });
+  let { parts } = labelMinecraftSolidParts(mask, cols, rows);
+  parts.sort((a, b) => b.length - a.length);
+  const joined = (parts[0] || []).slice();
+  parts = parts.slice(1).filter(cells => {
+    if (cells.length >= count * 0.01) return true;
+    cells.forEach(i => { mask[i] = 0; });
+    return false;
+  });
+  while (parts.length) {
+    let best = null;
+    parts.forEach((cells, part) => cells.forEach(a => joined.forEach(b => {
+      const length = Math.hypot(a % cols - b % cols, Math.floor(a / cols) - Math.floor(b / cols));
+      if (!best || length < best.length) best = { part, a, b, length };
+    })));
+    let x = best.a % cols, y = Math.floor(best.a / cols);
+    const toX = best.b % cols, toY = Math.floor(best.b / cols);
+    while (x !== toX || y !== toY) {
+      if (Math.abs(toX - x) > Math.abs(toY - y)) x += Math.sign(toX - x);
+      else y += Math.sign(toY - y);
+      if (!mask[y * cols + x]) { mask[y * cols + x] = 1; joined.push(y * cols + x); }
+    }
+    joined.push(...parts.splice(best.part, 1)[0]);
+  }
+  return mask;
+}
+
+// 推定したでこぼこを、段差のない部品ごとに分けて、各マスの高さと部品の番号にする。
+function getMinecraftSolidCellDepths(depth, mask, canvas, cols, rows) {
+  const { data, width, height } = depth;
+  const pixels = getCanvasPixels(resampleArtworkCanvas(canvas, width, height));
+  const sorted = Array.from(data).filter((v, i) => pixels[i * 4 + 3] >= 200).sort((a, b) => a - b);
+  const middle = sorted[sorted.length >> 1] || 1;
+  const isSmooth = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i++) {
+    const x = i % width;
+    if (pixels[i * 4 + 3] < 200) continue;
+    const gaps = [x > 0 ? i - 1 : i, x < width - 1 ? i + 1 : i, i >= width ? i - width : i, i + width < data.length ? i + width : i]
+      .map(j => pixels[j * 4 + 3] < 200 ? 0 : Math.abs(data[j] - data[i]) / middle);
+    isSmooth[i] = Math.max(...gaps) < 0.011 ? 1 : 0;
+  }
+  const fine = labelMinecraftSolidParts(isSmooth, width, height);
+  const smallest = sorted.length * 0.006;
+  const votes = Array.from({ length: cols * rows }, () => new Map());
+  fine.parts.forEach((list, id) => {
+    if (list.length < smallest) return;
+    list.forEach(i => {
+      const cell = Math.min(rows - 1, Math.floor(Math.floor(i / width) * rows / height)) * cols + Math.min(cols - 1, Math.floor(i % width * cols / width));
+      const vote = votes[cell].get(id) || { id, count: 0, sum: 0 };
+      vote.count++;
+      vote.sum += data[i] / middle;
+      votes[cell].set(id, vote);
+    });
+  });
+  const label = new Int32Array(cols * rows).fill(-1), values = new Float32Array(cols * rows);
+  let waiting = [];
+  mask.forEach((v, i) => {
+    if (!v) return;
+    const vote = Array.from(votes[i].values()).sort((a, b) => b.count - a.count)[0];
+    if (vote) { label[i] = vote.id; values[i] = vote.sum / vote.count; } else waiting.push(i);
+  });
+  if (waiting.length === mask.reduce((sum, v) => sum + v, 0)) return null;
+  // 段差の上のマスは、となりの部品に入れる。
+  while (waiting.length) {
+    const found = [];
+    waiting.forEach(i => {
+      const near = MINECRAFT_SOLID_NEIGHBORS.map(([dx, dy]) => [i % cols + dx, Math.floor(i / cols) + dy])
+        .filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && label[y * cols + x] >= 0).map(([x, y]) => y * cols + x);
+      if (!near.length) return;
+      const count = id => near.filter(j => label[j] === id).length;
+      const best = near.reduce((a, b) => count(label[b]) > count(label[a]) ? b : a);
+      const same = near.filter(j => label[j] === label[best]);
+      found.push([i, label[best], same.reduce((sum, j) => sum + values[j], 0) / same.length]);
+    });
+    if (!found.length) break;
+    found.forEach(([i, id, value]) => { label[i] = id; values[i] = value; });
+    waiting = waiting.filter(i => label[i] < 0);
+  }
+  return { label, values };
+}
+
+// 輪郭から、なめらかな丸みを作る。円柱や球なら、ちょうど断面の半径になる。
+// isOpen は、輪郭で終わらずに続いているとみなす所（床や、手前の部品に隠れた所）。
+function inflateMinecraftSolidPart(cells, cols, isSame, isOpen) {
+  const order = new Map(cells.map((i, n) => [i, n]));
+  const links = cells.map(i => {
+    const x = i % cols, y = Math.floor(i / cols);
+    const near = [];
+    let edges = 0;
+    for (const [dx, dy] of MINECRAFT_SOLID_NEIGHBORS) {
+      if (isSame(i, x + dx, y + dy)) near.push(order.get((y + dy) * cols + x + dx));
+      else if (!isOpen(i, x + dx, y + dy)) edges++;
+    }
+    return { near, edges };
+  });
+  const u = new Float32Array(cells.length);
+  // マスの中心から輪郭までは半マスなので、輪郭の側は2倍の重みになる。
+  for (let step = 0; step < 400; step++) {
+    let change = 0;
+    for (let n = 0; n < u.length; n++) {
+      const { near, edges } = links[n];
+      const total = near.length + edges * 2;
+      if (!total) { u[n] = 1; continue; }
+      let sum = 2;
+      for (const m of near) sum += u[m];
+      const next = u[n] + (sum / total - u[n]) * 1.7;
+      change = Math.max(change, Math.abs(next - u[n]));
+      u[n] = Math.max(0, next);
+    }
+    if (change < 0.01) break;
+  }
+  return u.map(Math.sqrt);
+}
+
+// 各マスの、いちばん手前と奥の位置を決める。zが小さいほうが手前。
+function getMinecraftSolidSurfaces(front, mask, cols, rows) {
+  const { depthScale } = getMinecraftVoxelReliefMeta();
+  const size = Math.max(cols, rows);
+  const inside = [];
+  mask.forEach((v, i) => { if (v) inside.push(i); });
+  const average = (list, pick) => list.reduce((sum, item) => sum + pick(item), 0) / Math.max(1, list.length);
+  const found = front.depth ? getMinecraftSolidCellDepths(front.depth, mask, front.canvas, cols, rows) : null;
+  const depths = found?.values;
+  if (depths) {
+    // 上から見下ろして撮った傾きを取りのぞく。ほとんどの面はまっすぐ立っているとみなし、上下のとなりとの差の中央値を使う。
+    const steps = inside.filter(i => mask[i + cols] && found.label[i] === found.label[i + cols]).map(i => depths[i + cols] - depths[i]).sort((a, b) => a - b);
+    const tilt = steps[steps.length >> 1] || 0;
+    inside.forEach(i => { depths[i] -= tilt * Math.floor(i / cols); });
+  }
+  const { label, parts } = labelMinecraftSolidParts(mask, cols, rows, (a, b) => !found || found.label[a] === found.label[b]);
+  const isInside = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && mask[y * cols + x];
+  const round = new Float32Array(cols * rows);
+  const shapes = parts.map(cells => {
+    const id = label[cells[0]];
+    const heights = inflateMinecraftSolidPart(cells, cols,
+      (i, x, y) => isInside(x, y) && label[y * cols + x] === id,
+      (i, x, y) => y >= rows || (isInside(x, y) && depths && depths[y * cols + x] > depths[i]));
+    cells.forEach((i, n) => { round[i] = heights[n]; });
+    const meanRound = average(cells, i => round[i]), meanDepth = depths ? average(cells, i => depths[i]) : 0;
+    const spreadRound = average(cells, i => (round[i] - meanRound) ** 2);
+    const both = depths ? average(cells, i => (round[i] - meanRound) * (depths[i] - meanDepth)) : 0;
+    return { cells, meanRound, meanDepth, spreadRound, both, spreadDepth: depths ? average(cells, i => (depths[i] - meanDepth) ** 2) : 0 };
+  });
+  const near = new Float32Array(cols * rows), far = new Float32Array(cols * rows);
+  // 推定値は「どちらが手前か」は正確でも、実際の長さは分からない。いちばん丸い大きな部品を物差しにする。
+  const baseScale = size * 0.9;
+  shapes.forEach(shape => { shape.match = shape.both / Math.sqrt(shape.spreadRound * shape.spreadDepth || 1); });
+  const ruler = shapes.filter(s => s.match > 0.5 && s.cells.length > inside.length * 0.08).map(s => s.spreadRound / s.both).sort((a, b) => a - b)[0] || 0;
+  const scale = Math.max(baseScale, Math.min(baseScale * 2, ruler));
+  shapes.forEach(shape => {
+    // 推定値に丸みが見えない部品（短冊や画用紙）は、うすい板にする。
+    shape.fullness = depths ? Math.max(Math.min(0.35, size / 22 / shape.cells.reduce((max, i) => Math.max(max, round[i]), 1)), Math.min(1, shape.both * scale / Math.max(0.01, shape.spreadRound)) * Math.max(0, Math.min(1, (shape.match - 0.2) / 0.3))) : 0.65;
+  });
+  // 推定値から丸みを引いた残りが、部品の傾きや曲がり。大きな動きは全体の位置に、細かい動きは表面のでこぼこに使う。
+  const rest = new Float32Array(cols * rows);
+  if (depths) shapes.forEach(({ cells, fullness }) => cells.forEach(i => { rest[i] = depths[i] * scale - round[i] * fullness; }));
+  const center = average(inside, i => rest[i]);
+  const reach = Math.max(2, Math.round(size / 12)), limit = size / 20;
+  shapes.forEach(({ cells, fullness }) => cells.forEach(i => {
+    const x = i % cols, y = Math.floor(i / cols);
+    let sum = 0, count = 0;
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+      const j = (y + dy) * cols + x + dx;
+      if (!isInside(x + dx, y + dy) || label[j] !== label[i]) continue;
+      sum += rest[j];
+      count++;
+    }
+    const middle = Math.max(-size * 0.3, Math.min(size * 0.3, (center - sum / count) * 0.75));
+    const half = Math.max(0.7, round[i] * fullness * depthScale);
+    near[i] = middle - half - Math.max(-half, Math.min(limit, rest[i] - sum / count));
+    far[i] = middle + half;
+  }));
+  // 大きい部品から順に置き、次の部品は、置いた部品にちょうど触れる所まで寄せる。
+  const isPlaced = new Uint8Array(cols * rows);
+  const waiting = shapes.slice().sort((a, b) => b.cells.length - a.cells.length);
+  const place = (shape, move) => shape.cells.forEach(i => { near[i] += move; far[i] += move; isPlaced[i] = 1; });
+  if (waiting.length) place(waiting.shift(), 0);
+  while (waiting.length) {
+    const next = Math.max(0, waiting.findIndex(({ cells }) => cells.some(i => MINECRAFT_SOLID_NEIGHBORS.some(([dx, dy]) => isInside(i % cols + dx, Math.floor(i / cols) + dy) && isPlaced[i + dy * cols + dx]))));
+    const shape = waiting.splice(next, 1)[0];
+    let move = null;
+    shape.cells.forEach(i => MINECRAFT_SOLID_NEIGHBORS.forEach(([dx, dy]) => {
+      const j = i + dy * cols + dx;
+      if (!isInside(i % cols + dx, Math.floor(i / cols) + dy) || !isPlaced[j]) return;
+      const need = near[i] > far[j] ? far[j] - near[i] : near[j] > far[i] ? near[j] - far[i] : 0;
+      if (move === null || Math.abs(need) < Math.abs(move)) move = need;
+    }));
+    // 全体のうしろへ飛び出したり、手前へ出すぎたりしないようにする。
+    const rows = shape.cells.map(i => Math.floor(i / cols)), top = Math.min(...rows), bottom = Math.max(...rows);
+    const beside = inside.filter(i => isPlaced[i] && i >= top * cols && i < (bottom + 1) * cols);
+    const edge = (list, surface, pick) => list.reduce((v, i) => pick(v, surface[i]), pick === Math.min ? Infinity : -Infinity);
+    const first = edge(shape.cells, near, Math.min) + (move || 0), last = edge(shape.cells, far, Math.max) + (move || 0);
+    const room = (last - first) * 0.5;
+    const tooFar = Math.max(0, last - edge(beside, far, Math.max)), tooNear = Math.max(0, edge(beside, near, Math.min) - room - first);
+    place(shape, (move || 0) + (beside.length ? tooNear - tooFar : 0));
+  }
+  // マスの段差がガタガタにならないよう、同じ部品の中でならす。
+  for (const surface of [near, far]) {
+    for (let step = 0; step < 2; step++) {
+      const before = surface.slice();
+      inside.forEach(i => {
+        const x = i % cols, y = Math.floor(i / cols);
+        let sum = before[i] * 2, count = 2;
+        MINECRAFT_SOLID_NEIGHBORS.forEach(([dx, dy]) => {
+          const j = (y + dy) * cols + x + dx;
+          if (!isInside(x + dx, y + dy) || label[j] !== label[i]) return;
+          sum += before[j];
+          count++;
+        });
+        surface[i] = sum / count;
+      });
+    }
+  }
+  return { near, far, label };
+}
+
+// 立体を小さな四角の集まりにする。near と far は、各マスのいちばん手前と奥。
 function buildMinecraftSolidVoxels(front, side, top, grid) {
   const unit = grid / Math.max(front.canvas.width, front.canvas.height);
   const width = Math.max(1, Math.round(front.canvas.width * unit));
   const height = Math.max(1, Math.round(front.canvas.height * unit));
-  const mask = front.isShapeFound ? getMinecraftSolidMask(front.canvas, width, height) : new Uint8Array(width * height).fill(1);
+  const total = width * height;
   const clampDepth = value => Math.max(2, Math.min(grid, Math.round(value)));
-  let depth = 2, half = null, sideMask = null, topMask = null;
+  const at = (x, y, z) => (z * height + y) * width + x;
+  if (!front.isShapeFound) {
+    const depth = Math.max(2, Math.round(grid / 16));
+    return { cells: new Uint8Array(total * depth).fill(1), width, height, depth, near: new Int16Array(total), far: new Int16Array(total).fill(depth), label: new Int32Array(total) };
+  }
+  const mask = repairMinecraftSolidMask(getMinecraftSolidMask(front.canvas, width, height), width, height);
+  const surfaces = getMinecraftSolidSurfaces(front, mask, width, height);
+  const inside = [];
+  mask.forEach((v, i) => { if (v) inside.push(i); });
+  const getRange = list => [list.reduce((v, i) => Math.min(v, surfaces.near[i]), Infinity), list.reduce((v, i) => Math.max(v, surfaces.far[i]), -Infinity)];
+  const [nearest, farthest] = getRange(inside);
+  let depth = clampDepth(farthest - nearest), sideMask = null, topMask = null;
   if (side) {
     depth = clampDepth(height * side.canvas.width / side.canvas.height);
     sideMask = getMinecraftSolidMask(side.canvas, depth, height);
   } else if (top) {
     depth = clampDepth(width * top.canvas.height / top.canvas.width);
-  } else if (front.isShapeFound) {
-    half = getMinecraftSolidHalfDepths(mask, width, height, getMinecraftVoxelReliefMeta().depthScale);
-    depth = Math.max(2, Math.round(Math.max(...half)) * 2);
   }
   if (top) topMask = getMinecraftSolidMask(top.canvas, width, depth);
-  const sideRuns = side ? Array.from({ length: height }, (_, y) => getMinecraftSolidRuns(sideMask, depth, y)) : null;
-  const cells = new Uint8Array(width * height * depth);
-  const at = (x, y, z) => (z * height + y) * width + x;
+  // 横の写真があれば、1行ごとの奥行きを写真に合わせる。
+  const spans = side ? Array.from({ length: height }, (_, y) => {
+    let first = -1, last = -1;
+    for (let z = 0; z < depth; z++) if (sideMask[y * depth + z]) { if (first < 0) first = z; last = z + 1; }
+    return first < 0 ? null : [first, last];
+  }) : null;
+  const near = new Int16Array(total), far = new Int16Array(total);
   for (let y = 0; y < height; y++) {
-    for (const [x0, x1] of getMinecraftSolidRuns(mask, width, y)) {
-      let zRuns = [[0, depth]];
-      if (side) {
-        for (let step = 0; step < height; step++) {
-          const near = sideRuns[y - step]?.length ? sideRuns[y - step] : sideRuns[y + step];
-          if (near?.length) { zRuns = near; break; }
-        }
-      } else if (top) {
-        // 上の写真だけのときは、細い所ほど奥行きも小さくする。
-        const size = Math.max(2, Math.round(depth * (x1 - x0) / width));
-        const start = Math.floor((depth - size) / 2);
-        zRuns = [[start, start + size]];
-      }
-      for (let x = x0; x < x1; x++) {
-        if (half) {
-          const reach = Math.max(1, Math.round(half[y * width + x]));
-          for (let z = Math.max(0, depth / 2 - reach); z < Math.min(depth, depth / 2 + reach); z++) cells[at(x, y, z)] = 1;
-          continue;
-        }
-        if (!side && !top) {
-          for (let z = 0; z < depth; z++) cells[at(x, y, z)] = 1;
-          continue;
-        }
-        const u = (x + 0.5 - x0) / (x1 - x0);
-        for (const [z0, z1] of zRuns) {
-          let isFilled = false;
-          for (let z = z0; z < z1; z++) {
-            const v = (z + 0.5 - z0) / (z1 - z0);
-            // 上の写真があればその輪郭、なければ角を少し丸めた四角を、断面の形にする。
-            const isInside = topMask
-              ? topMask[Math.floor((1 - v) * depth) * width + Math.floor(u * width)]
-              : (u * 2 - 1) ** 4 + (v * 2 - 1) ** 4 <= 1;
-            if (isInside) { cells[at(x, y, z)] = 1; isFilled = true; }
-          }
-          // 正面の輪郭が欠けないよう、必ず1マスは残す。
-          if (!isFilled) cells[at(x, y, Math.floor((z0 + z1) / 2))] = 1;
-        }
+    const row = inside.filter(i => Math.floor(i / width) === y);
+    if (!row.length) continue;
+    let from = [nearest, farthest], to = [0, depth];
+    if (side) {
+      from = getRange(row);
+      for (let step = 0; step < height; step++) {
+        const span = spans[y - step] || spans[y + step];
+        if (span) { to = span; break; }
       }
     }
+    const ratio = (to[1] - to[0]) / Math.max(0.01, from[1] - from[0]);
+    row.forEach(i => {
+      near[i] = Math.max(0, Math.min(depth - 1, Math.round(to[0] + (surfaces.near[i] - from[0]) * ratio)));
+      far[i] = Math.max(near[i] + 1, Math.min(depth, Math.round(to[0] + (surfaces.far[i] - from[0]) * ratio)));
+    });
   }
-  return { cells, width, height, depth };
+  // 手前の部品と奥の部品のあいだに、すき間ができないようにする。
+  const reached = far.slice();
+  inside.forEach(i => MINECRAFT_SOLID_NEIGHBORS.forEach(([dx, dy]) => {
+    const x = i % width + dx, y = Math.floor(i / width) + dy, j = y * width + x;
+    if (x >= 0 && y >= 0 && x < width && y < height && mask[j] && far[i] <= near[j]) reached[i] = Math.max(reached[i], near[j] + 1);
+  }));
+  far.set(reached);
+  const cells = new Uint8Array(total * depth);
+  inside.forEach(i => {
+    const x = i % width, y = Math.floor(i / width);
+    const isKept = z => (!sideMask || sideMask[y * depth + z]) && (!topMask || topMask[(depth - 1 - z) * width + x]);
+    let first = -1, last = -1;
+    for (let z = near[i]; z < far[i]; z++) if (isKept(z)) { cells[at(x, y, z)] = 1; if (first < 0) first = z; last = z + 1; }
+    // 正面の輪郭が欠けないよう、必ず1マスは残す。
+    if (first < 0) { first = Math.floor((near[i] + far[i]) / 2); last = first + 1; cells[at(x, y, first)] = 1; }
+    near[i] = first;
+    far[i] = last;
+  });
+  return { cells, width, height, depth, near, far, label: surfaces.label };
 }
 
-// となり合う四角をまとめて直方体にし、Minecraftの負担を減らす。伸ばす順番を変えて、いちばん少なくなるものを使う。
+// 小さな四角を、なるべく大きな直方体で覆って、Minecraftの負担を減らす。中で重なっても見た目は変わらない。
 function mergeMinecraftSolidVoxels({ cells, width, height, depth }) {
   const size = [width, height, depth];
-  const index = p => (p[2] * height + p[1]) * width + p[0];
+  const isFilled = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < width && y < height && z < depth && cells[(z * height + y) * width + x];
+  const sides = { west: [0, 1], east: [0, -1], down: [1, 1], up: [1, -1], south: [2, 1], north: [2, -1] };
+  const shift = (p, [axis, step]) => p.map((v, i) => i === axis ? v + step : v);
   const isAll = (from, to, test) => {
-    for (let z = from[2]; z < to[2]; z++) for (let y = from[1]; y < to[1]; y++) for (let x = from[0]; x < to[0]; x++) {
-      if (!test(index([x, y, z]))) return false;
-    }
+    for (let z = from[2]; z < to[2]; z++) for (let y = from[1]; y < to[1]; y++) for (let x = from[0]; x < to[0]; x++) if (!test(x, y, z)) return false;
     return true;
   };
-  let best = null;
-  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
-    const used = new Uint8Array(cells.length);
-    const boxes = [];
-    for (let z = 0; z < depth; z++) for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const isOpen = new Uint8Array(cells.length);
+  isAll([0, 0, 0], size, (x, y, z) => {
+    if (isFilled(x, y, z) && Object.values(sides).some(side => !isFilled(...shift([x, y, z], side)))) isOpen[(z * height + y) * width + x] = 1;
+    return true;
+  });
+  const boxes = [];
+  for (let y = height - 1; y >= 0; y--) for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
+    if (!isOpen[(z * height + y) * width + x]) continue;
+    let best = null;
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
       const from = [x, y, z], to = [x + 1, y + 1, z + 1];
-      if (!cells[index(from)] || used[index(from)]) continue;
-      for (const axis of order) {
-        while (to[axis] < size[axis]) {
+      for (const axis of order) for (const step of [1, -1]) {
+        while (true) {
           const a = from.slice(), b = to.slice();
-          a[axis] = to[axis];
-          b[axis] = to[axis] + 1;
-          if (!isAll(a, b, i => cells[i] && !used[i])) break;
-          to[axis]++;
+          if (step > 0) { a[axis] = to[axis]; b[axis] = to[axis] + 1; }
+          else { b[axis] = from[axis]; a[axis] = from[axis] - 1; }
+          if (a[axis] < 0 || b[axis] > size[axis] || !isAll(a, b, isFilled)) break;
+          if (step > 0) to[axis]++;
+          else from[axis]--;
         }
       }
-      isAll(from, to, i => { used[i] = 1; return true; });
-      boxes.push({ from, to });
+      let gain = 0;
+      isAll(from, to, (cx, cy, cz) => { gain += isOpen[(cz * height + cy) * width + cx]; return true; });
+      if (!best || gain > best.gain) best = { from, to, gain };
     }
-    if (!best || boxes.length < best.length) best = boxes;
+    isAll(best.from, best.to, (cx, cy, cz) => { isOpen[(cz * height + cy) * width + cx] = 0; return true; });
+    boxes.push({ from: best.from, to: best.to });
   }
-  // ほかの直方体にすっかり隠れる面は作らない。
-  const faces = { west: [0, 1], east: [0, 0], down: [1, 1], up: [1, 0], south: [2, 1], north: [2, 0] };
-  best.forEach(box => {
-    box.faces = Object.keys(faces).filter(name => {
-      const [axis, isEnd] = faces[name];
-      const edge = isEnd ? box.to[axis] : box.from[axis] - 1;
-      if (edge < 0 || edge >= size[axis]) return true;
+  // ほかの四角にすっかり隠れる面は作らない。
+  boxes.forEach(box => {
+    box.faces = Object.keys(sides).filter(name => {
+      const [axis, step] = sides[name];
       const a = box.from.slice(), b = box.to.slice();
-      a[axis] = edge;
-      b[axis] = edge + 1;
-      return !isAll(a, b, i => cells[i]);
+      a[axis] = step > 0 ? box.to[axis] : box.from[axis] - 1;
+      b[axis] = a[axis] + 1;
+      return !isAll(a, b, isFilled);
     });
   });
-  return best;
+  return boxes;
 }
 
 // 透明な所を近くの作品の色で埋める。ふちの面に背景の色や穴が出ないようにするため。
-function fillMinecraftSolidColors(canvas, width, height) {
+function fillMinecraftSolidColors(canvas, width, height, isMirrored = false) {
   const scaled = resampleArtworkCanvas(canvas, width, height);
   const solid = document.createElement("canvas");
   solid.width = width;
   solid.height = height;
   const solidCtx = solid.getContext("2d", { willReadFrequently: true });
+  if (isMirrored) solidCtx.setTransform(-1, 0, 0, 1, width, 0);
   solidCtx.drawImage(scaled, 0, 0);
   const image = solidCtx.getImageData(0, 0, width, height);
-  for (let i = 3; i < image.data.length; i += 4) if (image.data[i] < 230) image.data[i] = 0;
+  // ふちの1ドットは背景の色がまざりやすいので、内側の色で塗り直す。
+  const isClear = Uint8Array.from({ length: width * height }, (_, i) => image.data[i * 4 + 3] < 230 ? 1 : 0);
+  for (let i = 0; i < isClear.length; i++) {
+    const x = i % width;
+    if (isClear[i] || (x > 0 && isClear[i - 1]) || (x < width - 1 && isClear[i + 1]) || isClear[i - width] || isClear[i + width]) image.data[i * 4 + 3] = 0;
+  }
   solidCtx.putImageData(image, 0, 0);
   const filled = document.createElement("canvas");
   filled.width = width;
@@ -7772,69 +8117,197 @@ function fillMinecraftSolidColors(canvas, width, height) {
   return filled;
 }
 
-// 正面の顔や絵が背中にも出ないよう、背中は上下の数行ごとの代表色で塗る。
-function drawMinecraftSolidBack(ctx, frontColors, mask, width, height, offsetY) {
-  const pixels = getCanvasPixels(resampleArtworkCanvas(frontColors, width, height));
-  const p = MINECRAFT_SOLID_CELL_PIXELS;
-  for (let y = 0; y < height; y++) {
-    getMinecraftSolidRuns(mask, width, y).forEach(([x0, x1], order) => {
-      const colors = [];
-      for (let row = Math.max(0, y - 2); row <= Math.min(height - 1, y + 2); row++) {
-        for (let x = x0; x < x1; x++) if (mask[row * width + x]) colors.push(pixels.subarray((row * width + x) * 4, (row * width + x) * 4 + 3));
-      }
-      // ほかの色との差の合計がいちばん小さい色を、代表色にする。
-      const distance = color => colors.reduce((sum, other) => sum + Math.abs(color[0] - other[0]) + Math.abs(color[1] - other[1]) + Math.abs(color[2] - other[2]), 0);
-      const color = colors.map(value => ({ value, total: distance(value) })).reduce((best, item) => item.total < best.total ? item : best).value;
-      ctx.fillStyle = `rgb(${Array.from(color).join(",")})`;
-      // 面の境目に透明なすき間が出ないよう、最初の色は行のはしまで塗っておく。
-      if (order === 0) ctx.fillRect(0, offsetY + y * p, width * p, p);
-      ctx.fillRect(x0 * p, offsetY + y * p, (x1 - x0) * p, p);
-    });
+// 背中の色を作る。顔や絵は出さず、まわりの色と、紙のしわなどの細かい質感だけを写す。
+function buildMinecraftSolidBackPixels(pixels, { width, height, label }, p) {
+  const w = width * p, size = Math.max(width, height);
+  const average = new Float32Array(width * height * 3);
+  for (let i = 0; i < pixels.length / 4; i++) {
+    const cell = Math.floor(Math.floor(i / w) / p) * width + Math.floor(i % w / p);
+    for (let c = 0; c < 3; c++) average[cell * 3 + c] += pixels[i * 4 + c] / (p * p);
   }
+  const reach = Math.max(2, Math.round(size / 6));
+  const base = average.slice();
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const cell = y * width + x;
+    if (label[cell] < 0) continue;
+    const near = [];
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < width && ny < height && label[ny * width + nx] === label[cell]) near.push(ny * width + nx);
+    }
+    for (let c = 0; c < 3; c++) base[cell * 3 + c] = near.map(i => average[i * 3 + c]).sort((a, b) => a - b)[near.length >> 1];
+  }
+  const back = new Uint8ClampedArray(pixels.length);
+  const read = (list, px, py, c) => {
+    const x = Math.max(0, Math.min(width - 1.001, (px + 0.5) / p - 0.5)), y = Math.max(0, Math.min(height - 1.001, (py + 0.5) / p - 0.5));
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(width - 1, x0 + 1), y1 = Math.min(height - 1, y0 + 1), fx = x - x0, fy = y - y0;
+    return (list[(y0 * width + x0) * 3 + c] * (1 - fx) + list[(y0 * width + x1) * 3 + c] * fx) * (1 - fy) +
+      (list[(y1 * width + x0) * 3 + c] * (1 - fx) + list[(y1 * width + x1) * 3 + c] * fx) * fy;
+  };
+  for (let i = 0; i < pixels.length / 4; i++) {
+    const px = i % w, py = Math.floor(i / w);
+    const grain = [0, 1, 2].map(c => pixels[i * 4 + c] - read(average, px, py, c));
+    const keep = Math.exp(-(((Math.abs(grain[0]) + Math.abs(grain[1]) + Math.abs(grain[2])) / 60) ** 2));
+    for (let c = 0; c < 3; c++) back[i * 4 + c] = read(base, px, py, c) + grain[c] * keep;
+    back[i * 4 + 3] = 255;
+  }
+  return back;
 }
 
-function buildMinecraftSolidAtlas(front, side, top, { cells, width, height, depth }) {
-  const p = MINECRAFT_SOLID_CELL_PIXELS;
-  const layout = { front: [0, 0], back: [0, height * p], side: [width * p, 0], top: [width * p, height * p] };
-  const size = [
-    (width + Math.max(side ? depth : 0, top ? width : 0)) * p,
-    height * p + Math.max(height, top ? depth : 0) * p
-  ];
+// 全部の面の絵を1枚にまとめる。正面と背中は写真の並びのまま、横・上・下の面は1枚ずつ並べる。
+function buildMinecraftSolidAtlas(front, side, top, back, voxels, boxes) {
+  const { cells, width, height, depth, near, far } = voxels;
+  const p = Math.max(4, Math.min(12, Math.round(224 / Math.max(width, height)) * 2));
+  const q = Math.max(2, Math.min(4, Math.round(112 / Math.max(width, height)))), w = width * p, h = height * p;
+  const frontPixels = getCanvasPixels(fillMinecraftSolidColors(front.canvas, w, h));
+  const backPixels = back ? getCanvasPixels(fillMinecraftSolidColors(back.canvas, w, h, true)) : buildMinecraftSolidBackPixels(frontPixels, voxels, p);
+  const sidePixels = side && getCanvasPixels(fillMinecraftSolidColors(side.canvas, depth * q, height * q));
+  const topPixels = top && getCanvasPixels(fillMinecraftSolidColors(top.canvas, width * q, depth * q));
+  const patches = [];
+  boxes.forEach(box => {
+    const size = box.to.map((v, i) => (v - box.from[i]) * q);
+    box.areas = {};
+    box.faces.forEach(name => {
+      if (name === "north" || name === "south") return;
+      const isSide = name === "east" || name === "west";
+      patches.push(box.areas[name] = { name, box, w: isSide ? size[2] : size[0], h: isSide ? size[1] : size[2] });
+    });
+  });
+  // 高い順に、左から右へすき間なく並べる。となりの絵がにじまないよう、1ドットずつ余白をとる。
+  patches.sort((a, b) => b.h - a.h || b.w - a.w);
+  const pack = atlasWidth => {
+    let x = w, y = 0, rowHeight = 0, bottom = h * 2;
+    for (const patch of patches) {
+      if (x + patch.w + 2 > atlasWidth) {
+        y += rowHeight; rowHeight = 0;
+        x = y >= h * 2 ? 0 : w;
+      }
+      patch.x = x + 1; patch.y = y + 1;
+      x += patch.w + 2;
+      rowHeight = Math.max(rowHeight, patch.h + 2);
+      bottom = Math.max(bottom, y + rowHeight);
+    }
+    return 2 ** Math.ceil(Math.log2(bottom));
+  };
+  // いちばん小さく収まる横幅を選ぶ。
+  const widest = patches.reduce((max, patch) => Math.max(max, patch.w + 2), 0);
+  let atlasWidth = 0, atlasHeight = 0;
+  for (let tryWidth = 2 ** Math.ceil(Math.log2(Math.max(w, widest))); tryWidth <= 2048; tryWidth *= 2) {
+    const tryHeight = pack(tryWidth);
+    if (!atlasWidth || Math.max(tryWidth, tryHeight) ** 2 + tryWidth * tryHeight < Math.max(atlasWidth, atlasHeight) ** 2 + atlasWidth * atlasHeight) [atlasWidth, atlasHeight] = [tryWidth, tryHeight];
+  }
+  pack(atlasWidth);
   const atlas = document.createElement("canvas");
-  [atlas.width, atlas.height] = size.map(value => 2 ** Math.ceil(Math.log2(value)));
+  atlas.width = atlasWidth;
+  atlas.height = atlasHeight;
   const ctx = atlas.getContext("2d", { willReadFrequently: true });
-  const frontColors = fillMinecraftSolidColors(front.canvas, width * p, height * p);
-  ctx.drawImage(frontColors, ...layout.front);
-  const mask = new Uint8Array(width * height);
-  for (let i = 0; i < cells.length; i++) if (cells[i]) mask[i % mask.length] = 1;
-  drawMinecraftSolidBack(ctx, frontColors, mask, width, height, layout.back[1]);
-  if (side) ctx.drawImage(fillMinecraftSolidColors(side.canvas, depth * p, height * p), ...layout.side);
-  if (top) ctx.drawImage(fillMinecraftSolidColors(top.canvas, width * p, depth * p), ...layout.top);
-  return { atlas, layout };
+  const image = ctx.createImageData(atlasWidth, atlasHeight);
+  const isFilled = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < width && y < height && z < depth && cells[(z * height + y) * width + x] ? 1 : 0;
+  // くぼみや重なりの近くを少し暗くして、形を見やすくする。a と b は面の上の2方向、u と v はマスの中の位置。
+  const getShade = (cell, normal, a, b, u, v, strength) => {
+    const hit = (i, j) => isFilled(...cell.map((value, axis) => value + normal[axis] + a[axis] * i + b[axis] * j));
+    const corner = (i, j) => { const s = hit(i, 0), t = hit(0, j); return s && t ? 3 : s + t + hit(i, j); };
+    const dark = (corner(-1, -1) * (1 - u) + corner(1, -1) * u) * (1 - v) + (corner(-1, 1) * (1 - u) + corner(1, 1) * u) * v;
+    return 1 - strength * dark;
+  };
+  const put = (x, y, source, offset, shade) => {
+    const to = (y * atlasWidth + x) * 4;
+    for (let c = 0; c < 3; c++) image.data[to + c] = source[offset + c] * shade;
+    image.data[to + 3] = 255;
+  };
+  // 丸みの急な所ほど少し暗くして、段々のしま模様を目立たなくする。
+  const getSlopes = surface => {
+    const slopes = new Float32Array(width * height);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const change = (dx, dy) => {
+        const read = step => {
+          const nx = x + dx * step, ny = y + dy * step, j = ny * width + nx;
+          return nx >= 0 && ny >= 0 && nx < width && ny < height && voxels.label[j] === voxels.label[i] && far[j] > near[j] ? surface[j] : surface[i];
+        };
+        return (read(2) + read(1) - read(-1) - read(-2)) / 6;
+      };
+      slopes[i] = 0.78 + 0.22 / Math.hypot(1, change(1, 0), change(0, 1));
+    }
+    return slopes;
+  };
+  const frontSlopes = getSlopes(near), backSlopes = getSlopes(far);
+  const axisX = [1, 0, 0], axisY = [0, 1, 0], axisZ = [0, 0, 1];
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const x = Math.floor(px / p), y = Math.floor(py / p), i = y * width + x, from = (py * w + px) * 4;
+    const u = (px + 0.5) / p - x, v = (py + 0.5) / p - y;
+    const isShape = far[i] > near[i];
+    put(px, py, frontPixels, from, isShape ? getShade([x, y, near[i]], [0, 0, -1], axisX, axisY, u, v, 0.04) * frontSlopes[i] : 1);
+    put(px, py + h, backPixels, from, isShape ? getShade([x, y, far[i] - 1], [0, 0, 1], axisX, axisY, u, v, 0.04) * backSlopes[i] : 1);
+  }
+  const normals = { east: [-1, 0, 0], west: [1, 0, 0], up: [0, -1, 0], down: [0, 1, 0] };
+  const mixed = new Float32Array(3);
+  patches.forEach(patch => {
+    const { name, box: { from, to } } = patch;
+    const normal = normals[name], isSide = name === "east" || name === "west";
+    for (let py = -1; py <= patch.h; py++) for (let px = -1; px <= patch.w; px++) {
+      const a = (Math.max(0, Math.min(patch.w - 1, px)) + 0.5) / q, b = (Math.max(0, Math.min(patch.h - 1, py)) + 0.5) / q;
+      // 面の上の点を、作品の中の位置（マス単位）に直す。
+      const point = isSide
+        ? [name === "east" ? from[0] + 0.01 : to[0] - 0.01, from[1] + b, from[2] + a]
+        : [from[0] + a, name === "up" ? from[1] + 0.01 : to[1] - 0.01, to[2] - b];
+      const cell = point.map(Math.floor);
+      const along = isSide ? axisZ : axisX, across = isSide ? axisY : axisZ;
+      const u = isSide ? point[2] - cell[2] : point[0] - cell[0], v = isSide ? point[1] - cell[1] : point[2] - cell[2];
+      const i = cell[1] * width + cell[0];
+      // となりとの段差が小さい所は、正面や背中から見える面。横や上の写真ではなく、正面や背中の色を使う。
+      const nextX = cell[0] + normal[0], nextY = cell[1] + normal[1], next = nextY * width + nextX;
+      const hasNext = nextX >= 0 && nextY >= 0 && nextX < width && far[next] > near[next];
+      const isHidden = hasNext && isFilled(nextX, nextY, cell[2]);
+      const isStep = isHidden || hasNext && (point[2] < near[next] ? near[next] - near[i] <= 3 : point[2] > far[next] && far[i] - far[next] <= 3);
+      // ほかの四角に隠れる所は、つなぎ目に線が見えないよう、影をつけない。
+      const shade = isHidden ? 1 : getShade(cell, normal, along, across, u, v, 0.08);
+      if (isSide && sidePixels && !isStep) {
+        put(patch.x + px, patch.y + py, sidePixels, (Math.floor(point[1] * q) * depth * q + Math.floor(point[2] * q)) * 4, shade);
+        continue;
+      }
+      if (name === "up" && topPixels && !isStep) {
+        put(patch.x + px, patch.y + py, topPixels, (Math.floor((depth - point[2]) * q) * width * q + Math.floor(point[0] * q)) * 4, shade);
+        continue;
+      }
+      // 写真のない面は、正面から背中へ折り返すように色をつなぐ。
+      const inFront = Math.max(0, point[2] - near[i]), inBack = Math.max(0, far[i] - point[2]);
+      const read = (source, distance) => {
+        const move = 0.3 + Math.max(0, Math.min(distance - 2, 5));
+        const sx = Math.max(0, Math.min(w - 1, Math.floor((point[0] - normal[0] * move) * p)));
+        const sy = Math.max(0, Math.min(h - 1, Math.floor((point[1] - normal[1] * move) * p)));
+        const at = (Math.floor(sy / p) * width + Math.floor(sx / p));
+        // 折り返した先が別の部品なら、ふちの色にとどめる。
+        if (voxels.label[at] === voxels.label[i]) return (sy * w + sx) * 4;
+        return (Math.floor(point[1] * p) * w + Math.floor(point[0] * p)) * 4;
+      };
+      const ratio = inFront / Math.max(0.01, inFront + inBack), blend = ratio * ratio * (3 - 2 * ratio);
+      const f = read(frontPixels, inFront), g = read(backPixels, inBack);
+      for (let c = 0; c < 3; c++) mixed[c] = frontPixels[f + c] * (1 - blend) + backPixels[g + c] * blend;
+      put(patch.x + px, patch.y + py, mixed, 0, shade);
+    }
+  });
+  ctx.putImageData(image, 0, 0);
+  return { atlas, pixelsPerCell: p };
 }
 
 // 形状データを作る。正面は north（z の小さい側）、写真の左は x の小さい側。
 // Minecraftの決まりで、x の小さい側の面が east、大きい側の面が west になる。
-function buildMinecraftSolidGeometry(boxes, { width, height, depth }, atlas, layout, hasSide, hasTop) {
-  const p = MINECRAFT_SOLID_CELL_PIXELS;
+function buildMinecraftSolidGeometry(boxes, { width, height, depth }, atlas, p) {
   const cell = getMinecraftVoxelDisplaySizeMeta().blocks * 16 / Math.max(width, height);
   const round = value => Number(value.toFixed(4));
-  const cubes = boxes.map(({ from: [x0, y0, z0], to: [x1, y1, z1], faces }) => {
-    const w = (x1 - x0) * p, h = (y1 - y0) * p, d = (z1 - z0) * p;
-    const area = (origin, x, y, sizeX, sizeY) => ({ uv: [origin[0] + x, origin[1] + y], uv_size: [sizeX, sizeY] });
-    // 横や上の写真がない面は、正面の写真のふちの色をそのまま奥へ伸ばす。
-    const uv = {
-      north: area(layout.front, x0 * p, y0 * p, w, h),
-      south: area(layout.back, x1 * p, y0 * p, -w, h),
-      east: hasSide ? area(layout.side, z1 * p, y0 * p, -d, h) : area(layout.front, x0 * p, y0 * p, 2, h),
-      west: hasSide ? area(layout.side, z0 * p, y0 * p, d, h) : area(layout.front, x1 * p - 2, y0 * p, 2, h),
-      up: hasTop ? area(layout.top, x0 * p, (depth - z1) * p, w, d) : area(layout.front, x0 * p, y0 * p, w, 2),
-      down: area(layout.front, x0 * p, y1 * p - 2, w, 2)
+  const cubes = boxes.map(({ from: [x0, y0, z0], to: [x1, y1, z1], faces, areas }) => {
+    const w = (x1 - x0) * p, h = (y1 - y0) * p;
+    const uv = name => {
+      if (name === "north") return { uv: [x0 * p, y0 * p], uv_size: [w, h] };
+      if (name === "south") return { uv: [x1 * p, (height + y0) * p], uv_size: [-w, h] };
+      const area = areas[name];
+      return name === "east" ? { uv: [area.x + area.w, area.y], uv_size: [-area.w, area.h] } : { uv: [area.x, area.y], uv_size: [area.w, area.h] };
     };
     return {
       origin: [(x0 - width / 2) * cell, (height - y1) * cell, (z0 - depth / 2) * cell].map(round),
       size: [(x1 - x0) * cell, (y1 - y0) * cell, (z1 - z0) * cell].map(round),
-      uv: Object.fromEntries(faces.map(name => [name, uv[name]]))
+      uv: Object.fromEntries(faces.map(name => [name, uv(name)]))
     };
   });
   const blocks = { width: width * cell / 16, height: height * cell / 16, depth: depth * cell / 16 };
@@ -7867,12 +8340,22 @@ function getMinecraftSolidPhotoUrls(work) {
     const url = media?.url || media?.dataUrl || "";
     return url === frontUrl ? "" : url;
   };
-  return { front: frontUrl, side: getUrl("side"), top: getUrl("top") };
+  return { front: frontUrl, side: getUrl("side"), top: getUrl("top"), back: getUrl("back") };
+}
+
+// 正面の写真に、でこぼこの情報を足す。読み込めないときは、輪郭だけで丸みをつける。
+async function addMinecraftSolidDepth(art) {
+  if (!art.isShapeFound || art.depth) return;
+  try {
+    art.depth = await findMinecraftSolidDepth(art.canvas);
+  } catch (err) {
+    console.warn("Minecraft solid depth skipped:", err);
+  }
 }
 
 async function buildMinecraftSolidModel(work) {
   const urls = getMinecraftSolidPhotoUrls(work);
-  // 横・上の写真は、形を見つけられたときだけ使う。スマホの負担を抑えるため1枚ずつ処理する。
+  // 横・上・うしろの写真は、形を見つけられたときだけ使う。スマホの負担を抑えるため1枚ずつ処理する。
   const getExtraArt = async url => {
     if (!url) return null;
     try {
@@ -7883,9 +8366,11 @@ async function buildMinecraftSolidModel(work) {
       return null;
     }
   };
-  const front = await getMinecraftSolidArt(urls.front);
+  const front = await getMinecraftSolidArt(urls.front, true);
+  await addMinecraftSolidDepth(front);
   let side = front.isShapeFound ? await getExtraArt(urls.side) : null;
   const top = front.isShapeFound ? await getExtraArt(urls.top) : null;
+  const back = front.isShapeFound ? await getExtraArt(urls.back) : null;
   if (side && currentMinecraftSolidSideFlipped) {
     const flipped = document.createElement("canvas");
     flipped.width = side.canvas.width;
@@ -7895,16 +8380,18 @@ async function buildMinecraftSolidModel(work) {
     ctx.drawImage(side.canvas, 0, 0);
     side = { ...side, canvas: flipped };
   }
-  const voxels = buildMinecraftSolidVoxels(front, side, top, currentMinecraftVoxelGridSize);
-  const { atlas, layout } = buildMinecraftSolidAtlas(front, side, top, voxels);
+  const voxels = buildMinecraftSolidVoxels(front, side, top, getMinecraftVoxelGridMeta().cells);
+  const boxes = mergeMinecraftSolidVoxels(voxels);
+  const { atlas, pixelsPerCell } = buildMinecraftSolidAtlas(front, side, top, back, voxels, boxes);
   return {
     atlas,
-    geometry: buildMinecraftSolidGeometry(mergeMinecraftSolidVoxels(voxels), voxels, atlas, layout, !!side, !!top),
+    geometry: buildMinecraftSolidGeometry(boxes, voxels, atlas, pixelsPerCell),
     isShapeFound: front.isShapeFound,
     hasSide: !!side,
     hasTop: !!top,
-    skippedViews: [urls.side && !side ? "横" : "", urls.top && !top ? "上" : ""].filter(Boolean),
-    photoKey: [urls.front, side ? urls.side : "", top ? urls.top : ""].join("|")
+    isRough: front.isShapeFound && !front.depth,
+    skippedViews: [urls.side && !side ? "横" : "", urls.top && !top ? "上" : "", urls.back && !back ? "うしろ" : ""].filter(Boolean),
+    photoKey: [urls.front, side ? urls.side : "", top ? urls.top : "", back ? urls.back : "", front.depth ? "" : "rough"].join("|")
   };
 }
 
@@ -7924,7 +8411,7 @@ async function refreshMinecraftSolidModel(isNew = false) {
   if (isNew) {
     currentMinecraftSolidModel = null;
     currentMinecraftSolidMessage = "作品の形を読みとっています…";
-    setMinecraftSolidNote("初回は少し時間がかかります。");
+    setMinecraftSolidNote("はじめての端末では、1分ほどかかることがあります。");
     renderMinecraftSolidPreview();
     // 計算中は画面が止まるため、先に表示を切り替える。
     await new Promise(resolve => setTimeout(resolve, 50));
@@ -7939,6 +8426,8 @@ async function refreshMinecraftSolidModel(isNew = false) {
       setMinecraftSolidNote("作品の形を見つけられず、写真を板のように立てています。編集画面の ✂ で作品のまわりだけに切り取ると、形が出やすくなります。");
     } else if (model.skippedViews.length) {
       setMinecraftSolidNote(`${model.skippedViews.join("と")}の写真は、形を見つけられなかったため使っていません。`);
+    } else if (model.isRough) {
+      setMinecraftSolidNote("読み込みが終わらなかったため、かんたんな形で作りました。少し待って開き直すと、もっと本物に近い形になります。");
     } else {
       setMinecraftSolidNote("");
     }
@@ -8399,7 +8888,7 @@ function buildMinecraftAddonOptionSeed(addonStyle) {
         `flip:${currentMinecraftSolidSideFlipped}`, `photos:${buildMinecraftStableHash(currentMinecraftSolidModel?.photoKey)}`
       ]
     : [`texture:${textureSize}`, `wall:${getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection).key}`, `frame:${currentMinecraftFrameStyleSelection}`];
-  return [`app:v326`, `style:${addonStyle}`, ...options].join("|");
+  return [`app:v328`, `style:${addonStyle}`, ...options].join("|");
 }
 
 function buildMinecraftAddonStableSlug(baseSlug, work, addonStyle, optionSeed = buildMinecraftAddonOptionSeed(addonStyle)) {
@@ -9682,13 +10171,13 @@ async function buildMinecraftBundleAddon(currentWork) {
   }));
 
   const seed = [
-    "app:v326", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
+    "app:v328", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
     currentMinecraftPencilMode, JSON.stringify(currentMinecraftPencilOptions), ...parts.map(part => part.seed).sort()
   ].join("|");
   const version = buildMinecraftAddonVersion("wall", seed);
   const uuid = name => buildMinecraftStableUuid(`kodomo:${seed}:${name}`);
   const packId = buildMinecraftStableHash(seed);
-  const packName = `コドモカプセル 壁画 ${parts.length}作品 v326`;
+  const packName = `コドモカプセル 壁画 ${parts.length}作品 v328`;
   const description = `コドモカプセルで作成した、${parts.length}作品入りのMinecraft用の壁画パックです。`;
   const json = value => JSON.stringify(value, null, 2);
 
@@ -9782,10 +10271,10 @@ window.downloadMinecraftAddon = async function(event, forceDownload = false, sha
       : `壁画用 / ${wallSizeMeta.selectionLabel} / ${currentMinecraftSpriteCanvas.width}×${currentMinecraftSpriteCanvas.height}`;
     const packKindLabel = isVoxelExhibit ? "コドモカプセル 立体作品" : "コドモカプセル 壁画用";
     const packOptionName = isVoxelExhibit ? solidSizeLabel : wallSizeMeta.selectionLabel;
-    const packManifestName = `${packKindLabel} ${packOptionName} v326`.replace(/\s+/g, " ").trim().slice(0, 44);
+    const packManifestName = `${packKindLabel} ${packOptionName} v328`.replace(/\s+/g, " ").trim().slice(0, 44);
     const packDescription = isVoxelExhibit
-      ? `コドモカプセルで作成したMinecraft用の立体作品パック v326 / ${addonOptionLabel} です。`
-      : `コドモカプセルで作成したMinecraft用の壁画用パック v326 / ${addonOptionLabel} です。`;
+      ? `コドモカプセルで作成したMinecraft用の立体作品パック v328 / ${addonOptionLabel} です。`
+      : `コドモカプセルで作成したMinecraft用の壁画用パック v328 / ${addonOptionLabel} です。`;
     const textureKey = `kodomo_${blockSlug}`;
     const entitySuffix = isVoxelExhibit ? "voxel_exhibit" : "wall_frame";
     const itemSuffix = isVoxelExhibit ? "voxel_item" : "frame_item";
@@ -9946,7 +10435,9 @@ function updateMinecraftSourcePhotoNote(work, requestedIndex, actualIndex) {
   const hasFront = mediaList.some(media => media && media.solidView === "front" && isMinecraftImageMedia(media));
   const hasSide = mediaList.some(media => media && media.solidView === "side" && isMinecraftImageMedia(media));
   const hasTop = mediaList.some(media => media && media.solidView === "top" && isMinecraftImageMedia(media));
-  const hasPseudo3d = hasSide || hasTop;
+  const hasBack = mediaList.some(media => media && media.solidView === "back" && isMinecraftImageMedia(media));
+  const hasPseudo3d = hasSide || hasTop || hasBack;
+  const usedViews = [hasSide ? "横" : "", hasTop ? "上" : "", hasBack ? "うしろ" : ""].filter(Boolean).join("と");
   const setPill = (el, active, activeClass, inactiveText) => {
     if (!el) return;
     el.className = active
@@ -9958,11 +10449,12 @@ function updateMinecraftSourcePhotoNote(work, requestedIndex, actualIndex) {
   setPill(frontPill, hasFront || actualView === "front", "bg-emerald-50 text-emerald-700 border border-emerald-100", "⬜ 正面");
   setPill(sidePill, hasSide, "bg-violet-50 text-violet-700 border border-violet-100", "↔️ 横");
   setPill(topPill, hasTop, "bg-amber-50 text-amber-700 border border-amber-100", "⬆️ 上");
+  setPill(document.getElementById("minecraftViewPillBack"), hasBack, "bg-sky-50 text-sky-700 border border-sky-100", "🔙 うしろ");
   if (usageEl) usageEl.classList.remove("hidden");
 
   const viewHint = hasPseudo3d
-    ? ` 「立体で置く」では、${hasSide && hasTop ? "横と上" : (hasSide ? "横" : "上")}の写真も形と色に使います。`
-    : " 横や上の写真もあると、「立体で置く」の形がより本物に近づきます。";
+    ? ` 「立体で置く」では、${usedViews}の写真も形と色に使います。`
+    : " 横・上・うしろの写真もあると、「立体で置く」の形がより本物に近づきます。";
   if (noteEl) {
     if (actualView === "front") {
       noteEl.textContent = (actualIndex === requestedIndex
@@ -9977,8 +10469,8 @@ function updateMinecraftSourcePhotoNote(work, requestedIndex, actualIndex) {
   if (pseudoTitleEl) pseudoTitleEl.textContent = hasPseudo3d ? "立体作品用写真を使用中" : "正面写真のみで作成中";
   if (pseudoTextEl) {
     pseudoTextEl.textContent = hasPseudo3d
-      ? `${hasSide && hasTop ? "横と上" : (hasSide ? "横" : "上")}の写真を、立体の形と色に使います。`
-      : "正面の写真だけでも作れます。横や上の写真を足すと、形がより本物に近づきます。";
+      ? `${usedViews}の写真を、立体の形と色に使います。`
+      : "正面の写真だけでも作れます。横・上・うしろの写真を足すと、形がより本物に近づきます。";
   }
 }
 
