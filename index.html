@@ -769,6 +769,15 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
   #minecraftPreviewDrawer .minecraft-addon-route-actions button{font-size:14px;}
 }
 
+/* v326: 立体で置く */
+#minecraftPreviewDrawer:not(.minecraft-solid-mode) .minecraft-solid-only,
+#minecraftPreviewDrawer.minecraft-solid-mode .minecraft-wall-only{display:none!important;}
+#minecraftPreviewDrawer.minecraft-solid-mode #minecraftPixelCanvas{touch-action:pan-y;cursor:grab;image-rendering:auto;}
+#minecraftPreviewDrawer.minecraft-solid-mode .minecraft-preview-card .aspect-square{height:min(33dvh,300px);min-height:200px;max-height:none;}
+/* 飾りかたを切り替えても、絵の高さが前の表示のまま残らないようにする。 */
+#minecraftPreviewDrawer .minecraft-preview-card .aspect-square{grid-template-rows:minmax(0,1fr);}
+@media (max-width:640px){#minecraftPreviewDrawer #minecraftVoxelSizePanel .minecraft-mode-chip{flex:1 1 0;min-width:0;}}
+
 /* v238: 立体作品の置き方を子どもにも分かるように、床置き/壁貼りガイドを追加する。 */
 #minecraftPlacementGuide strong{font-weight:800;}
 #minecraftPlacementGuide .minecraft-placement-badge{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;border-radius:14px;background:white;border:1px solid rgba(125,211,252,.55);}
@@ -1131,7 +1140,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v325</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v326</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1367,10 +1376,10 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
               <span><span class="block font-bold text-slate-700">立体</span><span class="block text-slate-500 mt-0.5">工作・粘土・折り紙など</span></span>
             </label>
           </div>
-          <p class="field-help">まずは記録用の分類です。Minecraftへの立体展示は次の段階で少しずつ追加します。</p>
+          <p class="field-help">「立体」を選ぶと、Minecraftに立体のまま置けるようになります。</p>
           <div id="solidArtworkPhotoGuide" class="hidden mt-3 rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-[11px] text-emerald-800 leading-relaxed">
             <div class="font-extrabold mb-1">🧊 立体の撮影ガイド</div>
-            <p>正面・横・上からの写真を一緒に残すと、あとで見返しやすくなります。画像ごとに「正面・横・上」のラベルを付けておくと、Minecraft用の記録として正面・側面・上面の雰囲気を見返しやすくなります。</p>
+            <p>正面・横・上からの写真を一緒に残すと、あとで見返しやすくなります。画像ごとに「正面・横・上」のラベルを付けておくと、Minecraftに置く立体の形にも使えます。</p>
             <p class="mt-1 text-emerald-700">写真一覧では、同じ作品の写真が何枚あっても1作品につき1枚だけ表示します。</p>
           </div>
         </div>
@@ -1777,10 +1786,10 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
     </div>
     <div id="minecraftAddonStylePanel" class="hidden px-5 pt-4">
       <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-        <div class="text-[11px] font-bold text-slate-500">立体作品の出力形式</div>
+        <div class="text-[11px] font-bold text-slate-500">飾りかた</div>
         <div class="flex flex-wrap gap-2">
-          <button id="minecraftAddonStyleWallBtn" type="button" class="minecraft-mode-chip">壁画用</button>
-          <button id="minecraftAddonStyleVoxelBtn" type="button" class="minecraft-mode-chip hidden" aria-hidden="true" tabindex="-1">立体作品</button>
+          <button id="minecraftAddonStyleWallBtn" type="button" class="minecraft-mode-chip">🖼️ 壁に飾る</button>
+          <button id="minecraftAddonStyleVoxelBtn" type="button" class="minecraft-mode-chip">🧊 立体で置く</button>
         </div>
         <p id="minecraftAddonStyleDescription" class="text-[11px] text-slate-500 leading-relaxed">無料でも仕上がりをプレビューできます。公開時点では壁画用を中心に、サイズを選んで家族だけのMinecraft作品ギャラリーを作れます。</p>
 
@@ -1793,6 +1802,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <div class="w-full aspect-square rounded-2xl bg-white border border-slate-200 overflow-hidden">
             <canvas id="minecraftPixelCanvas" width="320" height="320" class="w-full h-full"></canvas>
           </div>
+          <p id="minecraftSolidNote" class="minecraft-solid-only hidden text-xs font-bold text-amber-800 leading-relaxed" aria-live="polite"></p>
         </div>
       </div>
     </div>
@@ -1800,11 +1810,11 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
       <details class="minecraft-adjust-details rounded-2xl bg-slate-50 border border-slate-200 p-2 text-left">
         <summary class="minecraft-adjust-summary cursor-pointer select-none text-sm font-extrabold text-emerald-900 flex items-center gap-3">
           <span class="minecraft-adjust-summary-icon">⚙️</span>
-          <span class="flex-1">サイズや額縁を変える</span>
+          <span class="flex-1"><span class="minecraft-wall-only">サイズや額縁を変える</span><span class="minecraft-solid-only">大きさや細かさを変える</span></span>
           <span class="minecraft-adjust-summary-action">開く</span>
         </summary>
         <div class="mt-3 space-y-3">
-          <p class="text-[11px] text-slate-500">必要に応じて、壁画サイズや見た目を調整できます。</p>
+          <p class="minecraft-wall-only text-[11px] text-slate-500">必要に応じて、壁画サイズや見た目を調整できます。</p>
           <div id="minecraftWallSizePanelWrap" class="rounded-2xl bg-amber-50/60 border border-amber-100 p-3 space-y-3">
             <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-900"><span>🖼️</span><span>壁画用の設定</span></div>
             <div id="minecraftWallSizePanel" class="border-t border-slate-200 pt-3 space-y-2">
@@ -1856,46 +1866,42 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
             </div>
           </div>
           <div id="minecraftVoxelSizePanel" class="hidden rounded-2xl bg-emerald-50/60 border border-emerald-100 p-3 space-y-3">
-            <div class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900"><span>🧸</span><span>立体作品の内部設定</span></div>
+            <div id="minecraftVoxelDisplaySizePanel" class="space-y-2">
+              <div class="text-[11px] font-bold text-slate-500">大きさ</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="minecraftVoxelDisplayStandardBtn" type="button" class="minecraft-mode-chip">小さめ</button>
+                <button id="minecraftVoxelDisplayLargeBtn" type="button" class="minecraft-mode-chip">ふつう</button>
+                <button id="minecraftVoxelDisplayHugeBtn" type="button" class="minecraft-mode-chip">大きめ</button>
+              </div>
+              <p id="minecraftVoxelDisplaySizeDescription" class="text-[11px] text-slate-500 leading-relaxed"></p>
+            </div>
+            <div id="minecraftVoxelReliefPanel" class="space-y-2">
+              <div class="text-[11px] font-bold text-slate-500">厚み</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="minecraftVoxelReliefStandardBtn" type="button" class="minecraft-mode-chip">うすめ</button>
+                <button id="minecraftVoxelReliefClearBtn" type="button" class="minecraft-mode-chip">ふつう</button>
+                <button id="minecraftVoxelReliefRealBtn" type="button" class="minecraft-mode-chip">ふっくら</button>
+              </div>
+              <p id="minecraftVoxelReliefDescription" class="text-[11px] text-slate-500 leading-relaxed"></p>
+            </div>
+            <div id="minecraftSolidSidePanel" class="space-y-2">
+              <div class="text-[11px] font-bold text-slate-500">横の写真の向き</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="minecraftSolidSideFlipBtn" type="button" class="minecraft-mode-chip">↔️ 前とうしろを入れかえる</button>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">横から見た形が前うしろ逆のときに押してください。</p>
+            </div>
             <div class="space-y-2">
               <div class="text-[11px] font-bold text-slate-500">細かさ</div>
               <div class="flex flex-wrap gap-2">
-                <button id="minecraftVoxel16Btn" type="button" class="minecraft-mode-chip">16×16</button>
-                <button id="minecraftVoxel24Btn" type="button" class="minecraft-mode-chip">24×24</button>
-                <button id="minecraftVoxel32Btn" type="button" class="minecraft-mode-chip">32×32</button>
+                <button id="minecraftVoxel16Btn" type="button" class="minecraft-mode-chip">ざっくり</button>
+                <button id="minecraftVoxel24Btn" type="button" class="minecraft-mode-chip">ふつう</button>
+                <button id="minecraftVoxel32Btn" type="button" class="minecraft-mode-chip">こまかい</button>
               </div>
-              <p id="minecraftVoxelSizeDescription" class="text-[11px] text-slate-500 leading-relaxed">作品の雰囲気を立体作品にまとめる細かさです。通常は24×24がおすすめです。</p>
-            </div>
-            <div id="minecraftVoxelDisplaySizePanel" class="border-t border-slate-200 pt-3 space-y-2">
-              <div class="text-[11px] font-bold text-slate-500">展示サイズ</div>
-              <div class="flex flex-wrap gap-2">
-                <button id="minecraftVoxelDisplayStandardBtn" type="button" class="minecraft-mode-chip">標準</button>
-                <button id="minecraftVoxelDisplayLargeBtn" type="button" class="minecraft-mode-chip">大きめ</button>
-                <button id="minecraftVoxelDisplayHugeBtn" type="button" class="minecraft-mode-chip">特大</button>
-              </div>
-              <p id="minecraftVoxelDisplaySizeDescription" class="text-[11px] text-slate-500 leading-relaxed">初期値は大きめです。Minecraft内で何ブロック分くらいの大きさで飾るかを選びます。</p>
-            </div>
-            <div id="minecraftVoxelBackgroundCutPanel" class="hidden border-t border-slate-200 pt-3 space-y-2">
-              <div class="text-[11px] font-bold text-slate-500">背景カット</div>
-              <div class="flex flex-wrap gap-2">
-                <button id="minecraftVoxelBgCutSoftBtn" type="button" class="minecraft-mode-chip">やさしめ</button>
-                <button id="minecraftVoxelBgCutNormalBtn" type="button" class="minecraft-mode-chip">標準</button>
-                <button id="minecraftVoxelBgCutStrongBtn" type="button" class="minecraft-mode-chip">強め</button>
-              </div>
-              <p id="minecraftVoxelBackgroundCutDescription" class="text-[11px] text-slate-500 leading-relaxed">標準で出力します。背景が残るときは強め、作品が欠けるときはやさしめを選んでください。</p>
-              <p id="minecraftVoxelBackgroundCutRecommend" class="hidden text-[11px] font-bold text-emerald-700 bg-white/80 border border-emerald-100 rounded-xl px-3 py-2 leading-relaxed"></p>
-            </div>
-            <div id="minecraftVoxelReliefPanel" class="hidden border-t border-slate-200 pt-3 space-y-2">
-              <div class="text-[11px] font-bold text-slate-500">立体感</div>
-              <div class="flex flex-wrap gap-2">
-                <button id="minecraftVoxelReliefStandardBtn" type="button" class="minecraft-mode-chip">標準</button>
-                <button id="minecraftVoxelReliefClearBtn" type="button" class="minecraft-mode-chip">くっきり</button>
-                <button id="minecraftVoxelReliefRealBtn" type="button" class="minecraft-mode-chip">レリーフ風</button>
-              </div>
-              <p id="minecraftVoxelReliefDescription" class="text-[11px] text-slate-500 leading-relaxed">初期値はレリーフ風です。輪郭や影を少し手前に出して、立体作品らしい厚みを出します。</p>
+              <p id="minecraftVoxelSizeDescription" class="text-[11px] text-slate-500 leading-relaxed"></p>
             </div>
           </div>
-          <div class="space-y-2">
+          <div class="minecraft-wall-only space-y-2">
             <div class="text-[11px] font-bold text-slate-500">出力モード</div>
           <div class="flex flex-wrap gap-2">
             <button id="minecraftOutputAutoBtn" type="button" class="minecraft-mode-chip active">自動判定</button>
@@ -1906,7 +1912,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           </div>
           <p id="minecraftOutputModeDescription" class="text-[11px] text-slate-500 leading-relaxed">作品を自動判定して、おすすめの見た目とサイズを選びます。</p>
         </div>
-        <div class="space-y-2">
+        <div class="minecraft-wall-only space-y-2">
           <div class="text-[11px] font-bold text-slate-500">テクスチャサイズ</div>
           <div class="flex flex-wrap gap-2">
             <button id="minecraftSizeAutoBtn" type="button" class="minecraft-mode-chip active">自動</button>
@@ -1919,7 +1925,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           </div>
         </div>
       </details>
-      <details id="minecraftBundlePanel" class="minecraft-adjust-details rounded-2xl bg-slate-50 border border-slate-200 p-2 text-left">
+      <details id="minecraftBundlePanel" class="minecraft-wall-only minecraft-adjust-details rounded-2xl bg-slate-50 border border-slate-200 p-2 text-left">
         <summary class="minecraft-adjust-summary cursor-pointer select-none text-sm font-extrabold text-emerald-900 flex items-center gap-3">
           <span class="minecraft-adjust-summary-icon">🖼️</span>
           <span class="flex-1">ほかの作品もまとめて入れる</span>
@@ -1977,8 +1983,10 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           </div>
           <div class="rounded-xl bg-white/85 border border-emerald-100 p-3">
             <div class="text-[10px] font-black text-emerald-600 mb-1">STEP 4</div>
-            <div class="font-extrabold text-slate-800">壁に飾る</div>
-            <p class="text-slate-500 mt-1">インベントリから作品アイテムを選び、Minecraftの壁に設置します。</p>
+            <div class="minecraft-wall-only font-extrabold text-slate-800">壁に飾る</div>
+            <p class="minecraft-wall-only text-slate-500 mt-1">インベントリから作品アイテムを選び、Minecraftの壁に設置します。</p>
+            <div class="minecraft-solid-only font-extrabold text-slate-800">床や棚に置く</div>
+            <p class="minecraft-solid-only text-slate-500 mt-1">インベントリから作品アイテムを選び、床や棚の上をタップします。</p>
           </div>
         </div>
       </details>
@@ -2001,7 +2009,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           </div>
           <div class="rounded-xl bg-white/75 border border-amber-100 p-3">
             <div class="font-extrabold text-amber-950 mb-1">できれば横・上も</div>
-            <p>横写真と上写真にラベルを付けると、側面・上面の色味にも反映しやすくなります。</p>
+            <p>同じ高さから真横を1枚、真上から1枚撮り、編集画面で「横」「上」を選ぶと、奥行きの形にも使えます。</p>
           </div>
         </div>
       </details>
@@ -2056,7 +2064,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           </div>
         </div>
       </details>
-      <div id="minecraftPencilControls" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-3">
+      <div id="minecraftPencilControls" class="minecraft-wall-only hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-3">
         <div class="space-y-2">
           <div class="text-[11px] font-bold text-slate-500">線画補正モード</div>
           <div class="flex flex-wrap gap-2">
@@ -2279,7 +2287,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v325",
+        app_version: "v326",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -6163,15 +6171,12 @@ let currentMinecraftTextureSizeSelection = "auto";
 let currentMinecraftResolvedTextureSize = 128;
 let currentMinecraftAddonStyleSelection = "auto";
 let currentMinecraftVoxelGridSize = 24;
-let currentMinecraftVoxelReliefMode = "real";
-let currentMinecraftVoxelBackgroundCutMode = "normal";
+let currentMinecraftVoxelReliefMode = "clear";
 let currentMinecraftVoxelDisplaySize = "large";
-let currentMinecraftVoxelTextureInfo = null;
 let currentMinecraftWallSizeSelection = "auto";
 let currentMinecraftWallAutoAspectRatio = 1;
 let currentMinecraftFrameStyleSelection = "simple";
 const MINECRAFT_TEXTURE_SIZE_OPTIONS = [64, 128, 256, 512];
-const MINECRAFT_MOB_BETA_PUBLIC_ENABLED = false;
 
 function getMinecraftFrameStyleMeta(style = currentMinecraftFrameStyleSelection) {
   const map = {
@@ -6257,472 +6262,49 @@ function getMinecraftOutputModeMeta(mode = "auto") {
 }
 
 function getMinecraftVoxelGridMeta(size = currentMinecraftVoxelGridSize) {
-  const normalized = [16, 24, 32].includes(Number(size)) ? Number(size) : 24;
   const map = {
-    16: {
-      label: "16×16",
-      description: "軽くて扱いやすい標準サイズです。かわいくシンプルな見え方になります。"
-    },
-    24: {
-      label: "24×24",
-      description: "見た目の細かさと軽さのバランスが良いおすすめサイズです。"
-    },
-    32: {
-      label: "32×32",
-      description: "より細かく立体感を出しやすい高精細サイズです。PC向けの確認に向いています。"
-    }
+    16: { label: "ざっくり", description: "大きめの四角で、いちばんマイクラらしい見た目です。" },
+    24: { label: "ふつう", description: "形の分かりやすさと軽さのバランスがよい、おすすめです。" },
+    32: { label: "こまかい", description: "細い所まで形が出ます。たくさん置くと、少し重くなることがあります。" }
   };
-  return map[normalized] || map[24];
+  return map[size] || map[24];
 }
 
 function getMinecraftVoxelDisplaySizeMeta(mode = currentMinecraftVoxelDisplaySize) {
   const map = {
-    standard: {
-      label: "標準",
-      description: "これまでに近いサイズ感で、場所を取りすぎず飾れます。",
-      previewScale: 1,
-      geometryScale: 1
-    },
-    large: {
-      label: "大きめ",
-      description: "顔・線・絵柄を見やすくするおすすめサイズです。",
-      previewScale: 1.12,
-      geometryScale: 1.35
-    },
-    huge: {
-      label: "特大",
-      description: "細部確認や大きく飾りたい場合向けのサイズです。",
-      previewScale: 1.22,
-      geometryScale: 1.7
-    }
+    standard: { label: "小さめ", blocks: 1 },
+    large: { label: "ふつう", blocks: 1.5 },
+    huge: { label: "大きめ", blocks: 2.5 }
   };
   return map[mode] || map.large;
 }
 
 function getMinecraftVoxelReliefMeta(mode = currentMinecraftVoxelReliefMode) {
   const map = {
-    standard: {
-      label: "標準",
-      description: "軽めの凹凸で、処理の軽さと見やすさを優先します。",
-      previewScale: 1,
-      geometryScale: 1,
-      edgeScale: 0.65
-    },
-    clear: {
-      label: "くっきり",
-      description: "輪郭と明暗差を強めに反映し、作品の形が分かりやすい見え方にします。",
-      previewScale: 1.45,
-      geometryScale: 1.38,
-      edgeScale: 1.05
-    },
-    real: {
-      label: "レリーフ風",
-      description: "輪郭・色の濃さ・影を使って段差を増やし、立体作品らしい厚みを出します。",
-      previewScale: 2.05,
-      geometryScale: 1.85,
-      edgeScale: 1.45
-    }
+    standard: { label: "うすめ", description: "折り紙や切り紙に向いています。", depthScale: 0.35 },
+    clear: { label: "ふつう", description: "迷ったら、これがおすすめです。", depthScale: 0.65 },
+    real: { label: "ふっくら", description: "紙コップや粘土など、丸い作品に向いています。", depthScale: 1 }
   };
-  return map[mode] || map.real;
+  return map[mode] || map.clear;
 }
 
-function getMinecraftVoxelBackgroundCutMeta(mode = currentMinecraftVoxelBackgroundCutMode) {
-  const map = {
-    soft: {
-      label: "やさしめ",
-      description: "作品本体を残すことを優先します。背景が少し残る場合があります。",
-      bgDistance: 50,
-      brightness: 236,
-      outerBandRatio: 0.09,
-      minKeepRatio: 0.62,
-      bottomKeepRatio: 0.18,
-      looseEdgeNeighbor: 2,
-      trimLightInner: false
-    },
-    normal: {
-      label: "標準",
-      description: "作品の形と背景カットのバランスを取ります。",
-      bgDistance: 62,
-      brightness: 224,
-      outerBandRatio: 0.12,
-      minKeepRatio: 0.54,
-      bottomKeepRatio: 0.14,
-      looseEdgeNeighbor: 3,
-      trimLightInner: false
-    },
-    strong: {
-      label: "強め",
-      description: "白い余白や背景をより削り、作品の輪郭を出しやすくします。",
-      bgDistance: 82,
-      brightness: 210,
-      outerBandRatio: 0.18,
-      minKeepRatio: 0.42,
-      bottomKeepRatio: 0.1,
-      looseEdgeNeighbor: 4,
-      trimLightInner: true
-    }
-  };
-  return map[mode] || map.normal;
-}
-
-function isMinecraftVoxelVisiblePixel(data, sampleSize, x, y) {
-  if (!data || x < 0 || y < 0 || x >= sampleSize || y >= sampleSize) return false;
-  const idx = (y * sampleSize + x) * 4;
-  const a = data[idx + 3];
-  const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-  const brightness = (r + g + b) / 3;
-  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-  return a >= 24 && !(brightness > 248 && chroma < 8);
-}
-
-function getMinecraftVoxelPixelRelief(data, sampleSize, x, y, reliefMeta) {
-  const idx = (y * sampleSize + x) * 4;
-  const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-  const brightness = (r + g + b) / 3;
-  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-  let edgeScore = 0;
-  const neighbors = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
-  for (const pair of neighbors) {
-    const nx = pair[0];
-    const ny = pair[1];
-    if (!isMinecraftVoxelVisiblePixel(data, sampleSize, nx, ny)) {
-      edgeScore = Math.max(edgeScore, 0.85);
-      continue;
-    }
-    const nidx = (ny * sampleSize + nx) * 4;
-    const nr = data[nidx], ng = data[nidx + 1], nb = data[nidx + 2];
-    const nbri = (nr + ng + nb) / 3;
-    const colorDiff = (Math.abs(r - nr) + Math.abs(g - ng) + Math.abs(b - nb)) / 765;
-    edgeScore = Math.max(edgeScore, Math.abs(brightness - nbri) / 255, colorDiff);
-  }
-  const darknessScore = Math.max(0, Math.min(1, (245 - brightness) / 245));
-  const colorScore = Math.max(0, Math.min(1, chroma / 170));
-  const edgeScale = reliefMeta && reliefMeta.edgeScale ? reliefMeta.edgeScale : 1;
-  const reliefScale = reliefMeta && reliefMeta.previewScale ? reliefMeta.previewScale : 1;
-  const height = 1 + darknessScore * 3.1 + colorScore * 1.15 + edgeScore * 2.2 * edgeScale;
-  return Math.max(1, Math.min(10, height * Math.max(0.8, reliefScale * 0.75)));
-}
-
-function getMinecraftVoxelGeometryDepth(reliefHeight, cubeStep, reliefMeta) {
-  const reliefScale = reliefMeta && reliefMeta.geometryScale ? reliefMeta.geometryScale : 1;
-  const maxDepth = Math.max(5, Math.round(5 * reliefScale));
-  const d = Math.max(1, Math.min(maxDepth, Math.round(reliefHeight * reliefScale * 0.7)));
-  return cubeStep * (0.75 + d * 0.36);
-}
-
-function getMinecraftVoxelFrontVisibilityDepth(depth) {
-  // v261: 立体作品は正面写真の顔・線・絵柄を優先して見せるため、
-  // レリーフの奥行きを少し控えめにし、側面・上面が正面へ重なりすぎないようにする。
-  return Math.max(0.01, depth * 0.82);
-}
-
-function getMinecraftVoxelMaskBounds(mask, sampleSize) {
-  if (!mask || !sampleSize) return null;
-  let minX = sampleSize, minY = sampleSize, maxX = -1, maxY = -1, count = 0;
-  for (let y = 0; y < sampleSize; y++) {
-    for (let x = 0; x < sampleSize; x++) {
-      if (!mask[y * sampleSize + x]) continue;
-      count++;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-  }
-  if (!count) return null;
-  const width = maxX - minX + 1;
-  const height = maxY - minY + 1;
-  return { minX, minY, maxX, maxY, width, height, count, aspect: height / Math.max(1, width), widthRatio: width / sampleSize, heightRatio: height / sampleSize };
-}
-
-function getMinecraftVoxelTallShapeMeta(mask, sampleSize) {
-  const bounds = getMinecraftVoxelMaskBounds(mask, sampleSize);
-  if (!bounds) return { active: false, xScale: 1, bounds: null };
-  const active = bounds.aspect >= 1.45 && bounds.heightRatio >= 0.48 && bounds.widthRatio <= 0.58;
-  if (!active) return { active: false, xScale: 1, bounds };
-  const targetWidthRatio = bounds.aspect >= 2.2 ? 0.46 : 0.42;
-  const xScale = Math.max(1, Math.min(1.75, targetWidthRatio / Math.max(0.18, bounds.widthRatio)));
-  return { active: true, xScale, bounds };
-}
-
-function isMinecraftVoxelProtectedPixel(data, sampleSize, x, y, bgColor, cutMeta) {
-  if (!isMinecraftVoxelVisiblePixel(data, sampleSize, x, y)) return false;
-  const idx = (y * sampleSize + x) * 4;
-  const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-  const brightness = (r + g + b) / 3;
-  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-  const bgDistance = bgColor ? Math.abs(r - bgColor.r) + Math.abs(g - bgColor.g) + Math.abs(b - bgColor.b) : 255;
-  if (brightness < 188 || chroma >= 58 || bgDistance >= Math.max(86, (cutMeta?.bgDistance || 62) + 20)) return true;
-  const neighbors = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
-  let edgeContrast = 0;
-  for (const [nx, ny] of neighbors) {
-    if (!isMinecraftVoxelVisiblePixel(data, sampleSize, nx, ny)) {
-      edgeContrast = Math.max(edgeContrast, 72);
-      continue;
-    }
-    const nidx = (ny * sampleSize + nx) * 4;
-    const nr = data[nidx], ng = data[nidx + 1], nb = data[nidx + 2];
-    const nbri = (nr + ng + nb) / 3;
-    const diff = Math.abs(r - nr) + Math.abs(g - ng) + Math.abs(b - nb);
-    edgeContrast = Math.max(edgeContrast, Math.abs(brightness - nbri), diff / 3);
-  }
-  return edgeContrast >= 54 && (brightness < 222 || chroma >= 38);
-}
-
-function buildMinecraftVoxelSilhouetteMask(data, sampleSize) {
-  const cutMeta = getMinecraftVoxelBackgroundCutMeta();
-  const total = sampleSize * sampleSize;
-  const visible = new Uint8Array(total);
-  const protectedMask = new Uint8Array(total);
-  let visibleCount = 0;
-  let minX = sampleSize, minY = sampleSize, maxX = -1, maxY = -1;
-  const readColor = (x, y) => {
-    const idx = (y * sampleSize + x) * 4;
-    return { r: data[idx], g: data[idx + 1], b: data[idx + 2], a: data[idx + 3] };
-  };
-  const edgeSamples = [];
-  for (let i = 0; i < sampleSize; i++) {
-    edgeSamples.push(readColor(i, 0), readColor(i, sampleSize - 1), readColor(0, i), readColor(sampleSize - 1, i));
-  }
-  const usableEdgeSamples = edgeSamples.filter(p => p.a >= 24);
-  const bgColor = usableEdgeSamples.length ? {
-    r: Math.round(usableEdgeSamples.reduce((sum, p) => sum + p.r, 0) / usableEdgeSamples.length),
-    g: Math.round(usableEdgeSamples.reduce((sum, p) => sum + p.g, 0) / usableEdgeSamples.length),
-    b: Math.round(usableEdgeSamples.reduce((sum, p) => sum + p.b, 0) / usableEdgeSamples.length)
-  } : { r: 255, g: 255, b: 255 };
-  const isCloseToEdgeBackground = (r, g, b) => {
-    const brightness = (r + g + b) / 3;
-    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-    const bgDistance = Math.abs(r - bgColor.r) + Math.abs(g - bgColor.g) + Math.abs(b - bgColor.b);
-    return (bgDistance < cutMeta.bgDistance && brightness > 176) || (brightness > cutMeta.brightness && chroma < 48);
-  };
-  for (let y = 0; y < sampleSize; y++) {
-    for (let x = 0; x < sampleSize; x++) {
-      if (!isMinecraftVoxelVisiblePixel(data, sampleSize, x, y)) continue;
-      const pos = y * sampleSize + x;
-      visible[pos] = 1;
-      if (isMinecraftVoxelProtectedPixel(data, sampleSize, x, y, bgColor, cutMeta)) protectedMask[pos] = 1;
-      visibleCount++;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-  }
-  if (!visibleCount) return visible;
-
-  // v258: 濃い線・顔・飾りなど作品らしい画素の周辺を少しだけ保護し、背景カットで輪郭が欠けすぎないようにする。
-  for (let y = 0; y < sampleSize; y++) {
-    for (let x = 0; x < sampleSize; x++) {
-      if (!protectedMask[y * sampleSize + x]) continue;
-      [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(([nx, ny]) => {
-        if (nx < 0 || ny < 0 || nx >= sampleSize || ny >= sampleSize) return;
-        const npos = ny * sampleSize + nx;
-        if (visible[npos] && !isCloseToEdgeBackground(data[npos * 4], data[npos * 4 + 1], data[npos * 4 + 2])) protectedMask[npos] = 1;
-      });
-    }
-  }
-
-  const trimmed = new Uint8Array(visible);
-  const bottomKeepY = Math.max(minY, maxY - Math.max(1, Math.floor(sampleSize * cutMeta.bottomKeepRatio)));
-  const outerBand = Math.max(1, Math.floor(sampleSize * cutMeta.outerBandRatio));
-  const edgeQueue = [];
-  const visitedBg = new Uint8Array(total);
-
-  for (let y = minY; y <= maxY; y++) {
-    for (let x = minX; x <= maxX; x++) {
-      const pos = y * sampleSize + x;
-      if (!visible[pos]) continue;
-      const idx = pos * 4;
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-      const touchesOuter = x <= minX + outerBand || x >= maxX - outerBand || y <= minY + outerBand || y >= maxY - outerBand;
-      if (touchesOuter && isCloseToEdgeBackground(r, g, b)) {
-        visitedBg[pos] = 1;
-        edgeQueue.push([x, y]);
-      }
-    }
-  }
-
-  while (edgeQueue.length) {
-    const [x, y] = edgeQueue.shift();
-    const pos = y * sampleSize + x;
-    const idx = pos * 4;
-    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-    const brightness = (r + g + b) / 3;
-    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-    if (!protectedMask[pos] && (y < bottomKeepY || (brightness > Math.max(202, cutMeta.brightness - 2) && chroma < 46))) trimmed[pos] = 0;
-    [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(([nx, ny]) => {
-      if (nx < minX || ny < minY || nx > maxX || ny > maxY) return;
-      const npos = ny * sampleSize + nx;
-      if (!visible[npos] || visitedBg[npos]) return;
-      const nidx = npos * 4;
-      const nr = data[nidx], ng = data[nidx + 1], nb = data[nidx + 2];
-      if (!isCloseToEdgeBackground(nr, ng, nb)) return;
-      visitedBg[npos] = 1;
-      edgeQueue.push([nx, ny]);
-    });
-  }
-
-  for (let y = minY; y <= maxY; y++) {
-    for (let x = minX; x <= maxX; x++) {
-      const pos = y * sampleSize + x;
-      if (!trimmed[pos]) continue;
-      let neighborCount = 0;
-      let orthCount = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          if (!dx && !dy) continue;
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= sampleSize || ny >= sampleSize) continue;
-          if (!trimmed[ny * sampleSize + nx]) continue;
-          neighborCount++;
-          if (!dx || !dy) orthCount++;
-        }
-      }
-      const idx = pos * 4;
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-      const brightness = (r + g + b) / 3;
-      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-      const touchesBounds = x === minX || x === maxX || y === minY || y === maxY;
-      const isLikelyBackground = brightness > (cutMeta.trimLightInner ? 202 : 216) && chroma < 58;
-      const isThinNoise = neighborCount <= 1 || orthCount === 0;
-      const isLooseEdge = touchesBounds && neighborCount <= cutMeta.looseEdgeNeighbor && orthCount <= 2;
-      const keepBottomSupport = y >= bottomKeepY && neighborCount >= 2 && !isCloseToEdgeBackground(r, g, b);
-      const keepStrongColor = (chroma >= 62 || protectedMask[pos]) && neighborCount >= 1;
-      const keepDenseArea = neighborCount >= 5 || orthCount >= 3;
-      if (!keepBottomSupport && !keepStrongColor && !keepDenseArea) {
-        if ((isThinNoise && (touchesBounds || isLikelyBackground || isCloseToEdgeBackground(r, g, b))) || (isLooseEdge && (isLikelyBackground || isCloseToEdgeBackground(r, g, b))) || (cutMeta.trimLightInner && isLikelyBackground && neighborCount <= 4 && !keepStrongColor)) {
-          trimmed[pos] = 0;
-        }
-      }
-    }
-  }
-
-  let keptCount = 0;
-  for (let i = 0; i < trimmed.length; i++) keptCount += trimmed[i] ? 1 : 0;
-  if (keptCount < Math.max(visibleCount * cutMeta.minKeepRatio, 12)) return visible;
-  return trimmed;
-}
-
-function updateMinecraftVoxelReliefUi(forceVisible = null) {
-  const panelEl = document.getElementById("minecraftVoxelReliefPanel");
-  const standardBtn = document.getElementById("minecraftVoxelReliefStandardBtn");
-  const clearBtn = document.getElementById("minecraftVoxelReliefClearBtn");
-  const realBtn = document.getElementById("minecraftVoxelReliefRealBtn");
+function updateMinecraftVoxelReliefUi() {
+  // 横や上の写真があるときは、厚みを写真から決める。
+  const hasDepthPhoto = !!(currentMinecraftSolidModel?.hasSide || currentMinecraftSolidModel?.hasTop);
+  document.getElementById("minecraftVoxelReliefPanel")?.classList.toggle("hidden", hasDepthPhoto || currentMinecraftSolidModel?.isShapeFound === false);
+  document.getElementById("minecraftSolidSidePanel")?.classList.toggle("hidden", !currentMinecraftSolidModel?.hasSide);
+  const buttons = { standard: "Standard", clear: "Clear", real: "Real" };
+  Object.entries(buttons).forEach(([mode, id]) => {
+    document.getElementById(`minecraftVoxelRelief${id}Btn`)?.classList.toggle("active", currentMinecraftVoxelReliefMode === mode);
+  });
   const descEl = document.getElementById("minecraftVoxelReliefDescription");
-  const resolvedStyle = resolveMinecraftAddonStyle(getMinecraftAddonTargetWork());
-  const visible = false;
-  if (panelEl) panelEl.classList.toggle("hidden", !visible);
-  if (standardBtn) standardBtn.classList.toggle("active", currentMinecraftVoxelReliefMode === "standard");
-  if (clearBtn) clearBtn.classList.toggle("active", currentMinecraftVoxelReliefMode === "clear");
-  if (realBtn) realBtn.classList.toggle("active", currentMinecraftVoxelReliefMode === "real");
-  if (descEl) {
-    const meta = getMinecraftVoxelReliefMeta(currentMinecraftVoxelReliefMode);
-    descEl.textContent = `${meta.label}で出力します。${meta.description}`;
-  }
+  if (descEl) descEl.textContent = getMinecraftVoxelReliefMeta().description;
 }
 
-function setMinecraftVoxelReliefMode(mode = "standard") {
-  currentMinecraftVoxelReliefMode = ["standard", "clear", "real"].includes(mode) ? mode : "standard";
+function setMinecraftVoxelReliefMode(mode = "clear") {
+  currentMinecraftVoxelReliefMode = ["standard", "clear", "real"].includes(mode) ? mode : "clear";
   updateMinecraftVoxelReliefUi();
-  updateMinecraftVoxelPreviewMetaUi();
-  if (currentMinecraftSpriteCanvas) {
-    renderMinecraftPreviewCanvases(currentMinecraftSpriteCanvas);
-  }
-}
-
-function getMinecraftVoxelBackgroundCutRecommendation(spriteCanvas = currentMinecraftSpriteCanvas) {
-  if (!spriteCanvas) return null;
-  try {
-    const sampleSize = 32;
-    const sample = document.createElement("canvas");
-    sample.width = sampleSize;
-    sample.height = sampleSize;
-    const ctx = sample.getContext("2d", { willReadFrequently: true });
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(spriteCanvas, 0, 0, sampleSize, sampleSize);
-    const data = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
-    const edgeSamples = [];
-    const allSamples = [];
-    const readPixel = (x, y) => {
-      const idx = (y * sampleSize + x) * 4;
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
-      const brightness = (r + g + b) / 3;
-      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-      return { r, g, b, a, brightness, chroma };
-    };
-    for (let y = 0; y < sampleSize; y++) {
-      for (let x = 0; x < sampleSize; x++) {
-        const p = readPixel(x, y);
-        if (p.a < 24) continue;
-        allSamples.push(p);
-        if (x < 3 || x >= sampleSize - 3 || y < 3 || y >= sampleSize - 3) edgeSamples.push(p);
-      }
-    }
-    if (!allSamples.length) return null;
-    const lightBgCount = allSamples.filter(p => p.brightness > 218 && p.chroma < 54).length;
-    const edgeLightCount = edgeSamples.filter(p => p.brightness > 206 && p.chroma < 62).length;
-    const colorCount = allSamples.filter(p => p.chroma > 66 || p.brightness < 178).length;
-    const lightRatio = lightBgCount / allSamples.length;
-    const edgeLightRatio = edgeSamples.length ? edgeLightCount / edgeSamples.length : 0;
-    const colorRatio = colorCount / allSamples.length;
-    const isMostlyPale = lightRatio > 0.62 && colorRatio < 0.2;
-    if (isMostlyPale || (edgeLightRatio > 0.55 && lightRatio > 0.38)) {
-      return { mode: "strong", label: "強め", reason: "背景や余白が明るめに見えるため、背景カットは強めがおすすめです。" };
-    }
-    if (colorRatio > 0.48 && lightRatio < 0.28) {
-      return { mode: "soft", label: "やさしめ", reason: "作品本体の色が多く、削りすぎると欠けやすいため、やさしめがおすすめです。" };
-    }
-    return { mode: "normal", label: "標準", reason: "作品と背景のバランスが取れているため、標準がおすすめです。" };
-  } catch (err) {
-    console.warn("Minecraft background cut recommendation skipped:", err);
-    return null;
-  }
-}
-
-function updateMinecraftVoxelBackgroundCutRecommendationUi(forceVisible = null) {
-  const el = document.getElementById("minecraftVoxelBackgroundCutRecommend");
-  if (!el) return;
-  const resolvedStyle = resolveMinecraftAddonStyle(getMinecraftAddonTargetWork());
-  const visible = false;
-  const rec = visible ? getMinecraftVoxelBackgroundCutRecommendation() : null;
-  if (!rec) {
-    el.classList.add("hidden");
-    el.textContent = "";
-    return;
-  }
-  const currentMeta = getMinecraftVoxelBackgroundCutMeta(currentMinecraftVoxelBackgroundCutMode);
-  const prefix = currentMinecraftVoxelBackgroundCutMode === rec.mode ? "おすすめ設定を使用中" : `おすすめ：${rec.label}`;
-  el.textContent = `${prefix}。${rec.reason} 現在は「${currentMeta.label}」です。`;
-  el.classList.remove("hidden");
-}
-
-function updateMinecraftVoxelBackgroundCutUi(forceVisible = null) {
-  const panelEl = document.getElementById("minecraftVoxelBackgroundCutPanel");
-  const softBtn = document.getElementById("minecraftVoxelBgCutSoftBtn");
-  const normalBtn = document.getElementById("minecraftVoxelBgCutNormalBtn");
-  const strongBtn = document.getElementById("minecraftVoxelBgCutStrongBtn");
-  const descEl = document.getElementById("minecraftVoxelBackgroundCutDescription");
-  const resolvedStyle = resolveMinecraftAddonStyle(getMinecraftAddonTargetWork());
-  const visible = false;
-  if (panelEl) panelEl.classList.toggle("hidden", !visible);
-  if (softBtn) softBtn.classList.toggle("active", currentMinecraftVoxelBackgroundCutMode === "soft");
-  if (normalBtn) normalBtn.classList.toggle("active", currentMinecraftVoxelBackgroundCutMode === "normal");
-  if (strongBtn) strongBtn.classList.toggle("active", currentMinecraftVoxelBackgroundCutMode === "strong");
-  if (descEl) {
-    const meta = getMinecraftVoxelBackgroundCutMeta(currentMinecraftVoxelBackgroundCutMode);
-    descEl.textContent = `${meta.label}で出力します。${meta.description}`;
-  }
-  updateMinecraftVoxelBackgroundCutRecommendationUi(visible);
-}
-
-function setMinecraftVoxelBackgroundCutMode(mode = "normal") {
-  currentMinecraftVoxelBackgroundCutMode = ["soft", "normal", "strong"].includes(mode) ? mode : "normal";
-  updateMinecraftVoxelBackgroundCutUi();
-  if (currentMinecraftSpriteCanvas) {
-    renderMinecraftPreviewCanvases(currentMinecraftSpriteCanvas);
-  }
+  refreshMinecraftSolidModel();
 }
 
 function updateMinecraftVoxelDisplaySizeUi(forceVisible = null) {
@@ -6739,7 +6321,7 @@ function updateMinecraftVoxelDisplaySizeUi(forceVisible = null) {
   if (hugeBtn) hugeBtn.classList.toggle("active", currentMinecraftVoxelDisplaySize === "huge");
   if (descEl) {
     const meta = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize);
-    descEl.textContent = `${meta.label}で出力します。${meta.description}`;
+    descEl.textContent = `たて・よこの長いほうが、約${meta.blocks}ブロックになります。床の1マスが1ブロックです。`;
   }
 }
 
@@ -6747,9 +6329,7 @@ function setMinecraftVoxelDisplaySize(mode = "large") {
   currentMinecraftVoxelDisplaySize = ["standard", "large", "huge"].includes(mode) ? mode : "large";
   updateMinecraftVoxelDisplaySizeUi();
   updateMinecraftVoxelPreviewMetaUi();
-  if (currentMinecraftSpriteCanvas) {
-    renderMinecraftPreviewCanvases(currentMinecraftSpriteCanvas);
-  }
+  refreshMinecraftSolidModel();
 }
 
 function updateMinecraftVoxelSizeUi(forceVisible = null) {
@@ -6766,20 +6346,17 @@ function updateMinecraftVoxelSizeUi(forceVisible = null) {
   if (size32Btn) size32Btn.classList.toggle("active", Number(currentMinecraftVoxelGridSize) === 32);
   if (descEl) {
     const meta = getMinecraftVoxelGridMeta(currentMinecraftVoxelGridSize);
-    descEl.textContent = `${meta.label}で出力します。${meta.description}`;
+    descEl.textContent = meta.description;
   }
   updateMinecraftVoxelDisplaySizeUi(visible);
-  updateMinecraftVoxelReliefUi(visible);
-  updateMinecraftVoxelBackgroundCutUi(visible);
+  updateMinecraftVoxelReliefUi();
 }
 
 function setMinecraftVoxelGridSize(size = 24) {
   currentMinecraftVoxelGridSize = [16, 24, 32].includes(Number(size)) ? Number(size) : 24;
   updateMinecraftVoxelSizeUi();
   updateMinecraftVoxelPreviewMetaUi();
-  if (currentMinecraftSpriteCanvas) {
-    renderMinecraftPreviewCanvases(currentMinecraftSpriteCanvas);
-  }
+  refreshMinecraftSolidModel();
 }
 
 function getMinecraftWallSizeOptions() {
@@ -6899,23 +6476,16 @@ function getMinecraftAddonStyleMeta(mode = "wall") {
       label: "壁画用",
       description: "プレミアム機能として、子どもの作品をMinecraftの壁に飾れる作品ギャラリー用アドオンとして保存できます。1×1〜4×4などサイズを選び、家族だけの作品ギャラリーを作れます。"
     },
-    solid: {
-      label: "立体作品",
-      description: "作品の雰囲気をもとにした立体作品を作る、内部プレビューのおためし機能です。"
-    },
     voxel: {
-      label: "立体作品",
-      description: `写真から、作品の雰囲気をもとにした${getMinecraftVoxelDisplaySizeMeta().label}サイズの立体作品を作る、内部プレビューのおためし機能です。作品によって見え方が変わります。まずはプレビューで確認してください。`
+      label: "立体で置く",
+      description: "写真の作品の形を、そのまま立体にします。床や棚の上に置けます。"
     }
   };
   return map[mode] || map.wall;
 }
 
 function resolveMinecraftAddonStyle(work = getMinecraftAddonTargetWork()) {
-  if (!MINECRAFT_MOB_BETA_PUBLIC_ENABLED) return "wall";
-  if (currentMinecraftAddonStyleSelection === "voxel") return "voxel";
-  if (currentMinecraftAddonStyleSelection === "wall") return "wall";
-  return "wall";
+  return work?.artworkShape === "solid" && currentMinecraftAddonStyleSelection === "voxel" ? "voxel" : "wall";
 }
 
 function isMinecraftMobileShareDevice() {
@@ -6942,13 +6512,13 @@ function canUseMinecraftFileShare() {
 }
 
 function getMinecraftPrimaryActionLabel(work = getMinecraftAddonTargetWork(), resolved = resolveMinecraftAddonStyle(work)) {
-  const bundleCount = getMinecraftBundleCount();
+  const bundleCount = resolved === "wall" ? getMinecraftBundleCount() : 1;
   if (bundleCount > 1) return `${bundleCount}作品をまとめて保存`;
   return isMinecraftMobileShareDevice() ? "Minecraftに保存" : ".mcaddonを保存";
 }
 
 function getMinecraftShareActionLabel(work = getMinecraftAddonTargetWork(), resolved = resolveMinecraftAddonStyle(work)) {
-  const bundleCount = getMinecraftBundleCount();
+  const bundleCount = resolved === "wall" ? getMinecraftBundleCount() : 1;
   return bundleCount > 1 ? `${bundleCount}作品をまとめて共有` : "アドオンを共有";
 }
 
@@ -6976,9 +6546,7 @@ function updateMinecraftVoxelPreviewMetaUi(work = getMinecraftAddonTargetWork(),
   const displayLabelEl = document.getElementById("minecraftPreviewDisplayLabel");
   if (displayLabelEl) {
     if (resolved === "voxel") {
-      const displaySizeMeta = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize);
-      const templateMeta = getMinecraftMobTemplate(currentMinecraftVoxelTextureInfo);
-      displayLabelEl.textContent = `マイクラでの見え方（立体作品 / ${displaySizeMeta.label} / ${templateMeta.label}）`;
+      displayLabelEl.textContent = "マイクラでの見え方（横になぞると回せます）";
     } else {
       const wallMeta = getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection);
       displayLabelEl.textContent = `マイクラでの見え方（壁画 / ${wallMeta.selectionLabel}）`;
@@ -7011,13 +6579,13 @@ window.handleMinecraftPrimaryAddonAction = function(event) {
   } else {
     setMinecraftPreviewStatus("PCでは .mcaddon ファイルを保存します。プレミアム価値のある壁画保存として、保存したファイルを開くとMinecraftにインポートできます。", "info");
   }
-  return window.downloadMinecraftAddon(event, null, true);
+  return window.downloadMinecraftAddon(event, true);
 };
 
 window.shareMinecraftAddonFromFallback = function(event) {
   if (!requireMinecraftAddonPremium()) return;
   setMinecraftPreviewStatus("共有画面を開きます。メッセージ・メール・AirDropなどで送り、届いた .mcaddon を開いてください。", "info");
-  return window.downloadMinecraftAddon(event, null, false, true);
+  return window.downloadMinecraftAddon(event, false, true);
 };
 
 function updateMinecraftPlacementGuideUi(work = getMinecraftAddonTargetWork(), resolved = resolveMinecraftAddonStyle(work)) {
@@ -7033,7 +6601,7 @@ function updateMinecraftPlacementGuideUi(work = getMinecraftAddonTargetWork(), r
     if (iconEl) iconEl.textContent = "🧊";
     if (titleEl) titleEl.textContent = "置き方：床や棚の上に置く立体作品";
     if (textEl) textEl.innerHTML = "ワールドでは、作品アイテムを持って<strong>床・棚・台の上面</strong>をタップします。壁ではなく、上から置くタイプです。";
-    if (subTextEl) subTextEl.textContent = "β版のため、作品によって見え方が変わります。置いたときの正面は、プレイヤーが向いている方向に合わせます。";
+    if (subTextEl) subTextEl.textContent = "置くと、作品の正面があなたのほうを向きます。";
   } else {
     if (iconEl) iconEl.textContent = "🖼️";
     if (titleEl) titleEl.textContent = "置き方：壁の側面に貼る作品";
@@ -7052,27 +6620,26 @@ function updateMinecraftAddonStyleUi(work = getMinecraftAddonTargetWork()) {
   const voxelPanelEl = document.getElementById("minecraftVoxelSizePanel");
   const spriteLabelEl = document.getElementById("minecraftPreviewSpriteLabel");
   const isSolidWork = work?.artworkShape === "solid";
-  const showMobBetaUi = MINECRAFT_MOB_BETA_PUBLIC_ENABLED && isSolidWork;
-  if (!MINECRAFT_MOB_BETA_PUBLIC_ENABLED && currentMinecraftAddonStyleSelection !== "wall") currentMinecraftAddonStyleSelection = "wall";
-  if (panelEl) panelEl.classList.toggle("hidden", !showMobBetaUi);
-  if (photoGuideEl) photoGuideEl.classList.toggle("hidden", !showMobBetaUi);
+  if (panelEl) panelEl.classList.toggle("hidden", !isSolidWork);
+  if (photoGuideEl) photoGuideEl.classList.toggle("hidden", !isSolidWork);
   if (wallBtn) wallBtn.classList.toggle("active", currentMinecraftAddonStyleSelection === "wall");
   if (solidBtn) solidBtn.classList.toggle("active", currentMinecraftAddonStyleSelection === "solid");
   if (voxelBtn) voxelBtn.classList.toggle("active", currentMinecraftAddonStyleSelection === "voxel");
   const resolved = resolveMinecraftAddonStyle(work);
   const meta = getMinecraftAddonStyleMeta(resolved);
-  const voxelMeta = getMinecraftVoxelGridMeta(currentMinecraftVoxelGridSize);
-  const reliefMeta = getMinecraftVoxelReliefMeta(currentMinecraftVoxelReliefMode);
+  document.getElementById("minecraftPreviewDrawer")?.classList.toggle("minecraft-solid-mode", resolved === "voxel");
+  const previewCanvas = document.getElementById("minecraftPixelCanvas");
+  if (previewCanvas) previewCanvas.tabIndex = resolved === "voxel" ? 0 : -1;
   if (voxelPanelEl) voxelPanelEl.classList.toggle("hidden", !(isSolidWork && resolved === "voxel"));
   updateMinecraftVoxelSizeUi(isSolidWork && resolved === "voxel");
   updateMinecraftWallSizeUi(resolved === "wall");
   updateMinecraftFrameStyleUi(resolved === "wall");
   if (descEl) {
     descEl.textContent = isSolidWork
-      ? `${meta.description} 上で切り替えた内容が、そのまま保存されます。`
+      ? meta.description
       : "平面作品は壁画用として出力します。";
   }
-  if (spriteLabelEl) spriteLabelEl.textContent = resolved === "voxel" ? `変換の元画像（${voxelMeta.label}）` : "変換後の絵";
+  if (spriteLabelEl) spriteLabelEl.textContent = resolved === "voxel" ? "変換の元画像" : "変換後の絵";
   updateMinecraftPlacementGuideUi(work, resolved);
   updateMinecraftVoxelPreviewMetaUi(work, resolved);
   if (currentMinecraftSpriteCanvas) {
@@ -7081,11 +6648,10 @@ function updateMinecraftAddonStyleUi(work = getMinecraftAddonTargetWork()) {
 }
 
 function setMinecraftAddonStyleSelection(mode = "wall") {
-  if (!MINECRAFT_MOB_BETA_PUBLIC_ENABLED) mode = "wall";
-  currentMinecraftAddonStyleSelection = ["wall", "voxel"].includes(mode) ? mode : "wall";
+  currentMinecraftAddonStyleSelection = mode === "voxel" ? "voxel" : "wall";
+  setMinecraftPreviewStatus("");
   updateMinecraftAddonStyleUi();
-  // v324: 壁画用と立体作品では元にする絵が違うため、切り替えたら作り直す。
-  if (MINECRAFT_MOB_BETA_PUBLIC_ENABLED && currentMinecraftPreviewTarget?.sourceUrl) drawMinecraftPixelPreview(currentMinecraftPreviewTarget.sourceUrl);
+  refreshMinecraftSolidModel(true);
 }
 
 
@@ -7958,409 +7524,641 @@ function drawMinecraftWallPreview(ctx, canvas, spriteCanvas) {
   ctx.drawImage(frontCanvas, fx, fy, frameW, frameH);
 }
 
-function drawMinecraftSolidExhibitPreview(ctx, canvas, spriteCanvas) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  sky.addColorStop(0, "#f8fafc");
-  sky.addColorStop(1, "#edf2f7");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  for (let y = canvas.height * 0.68; y < canvas.height; y += 26) {
-    for (let x = -20; x < canvas.width + 20; x += 40) {
-      ctx.fillStyle = ((Math.floor((x + 20) / 40) + Math.floor((y - canvas.height * 0.68) / 26)) % 2 === 0) ? "#ddd6c3" : "#d2c9b2";
-      ctx.fillRect(x, y, 40, 26);
-    }
+// v326: 立体作品。写真から作品の形を切り抜き、小さな四角を積んだ立体にする。
+// プレビューは .mcaddon に入れる形状データとテクスチャをそのまま描くので、実物と同じ形になる。
+const MINECRAFT_SOLID_CELL_PIXELS = 8;
+let currentMinecraftSolidModel = null;
+let currentMinecraftSolidRequest = 0;
+let currentMinecraftSolidMessage = "";
+let currentMinecraftSolidView = { yaw: -28, pitch: 16 };
+let currentMinecraftSolidSideFlipped = false;
+// 写真URL → 切り抜き結果（Promise）。設定を変えるたびに切り抜き直さないために持つ。
+let minecraftSolidArtCache = new Map();
+
+function getMinecraftSolidArt(sourceUrl) {
+  if (!minecraftSolidArtCache.has(sourceUrl)) {
+    const art = loadMinecraftSolidArt(sourceUrl);
+    minecraftSolidArtCache.set(sourceUrl, art);
+    art.catch(() => minecraftSolidArtCache.delete(sourceUrl));
   }
-  ctx.fillStyle = "rgba(15, 23, 42, 0.12)";
-  ctx.beginPath();
-  ctx.ellipse(canvas.width * 0.52, canvas.height * 0.79, 74, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const baseLeft = 88, baseRight = 232, baseTop = 228, baseBottom = 250, inset = 16;
-  ctx.fillStyle = "#7b5735";
-  ctx.beginPath();
-  ctx.moveTo(baseLeft, baseTop);
-  ctx.lineTo(baseRight, baseTop);
-  ctx.lineTo(baseRight - 14, baseBottom);
-  ctx.lineTo(baseLeft + 14, baseBottom);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#a87747";
-  ctx.beginPath();
-  ctx.moveTo(baseLeft + inset, baseTop - 10);
-  ctx.lineTo(baseRight - inset, baseTop - 10);
-  ctx.lineTo(baseRight, baseTop);
-  ctx.lineTo(baseLeft, baseTop);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#835c37";
-  ctx.fillRect(112, 118, 16, 98);
-  ctx.fillRect(192, 118, 16, 98);
-  ctx.fillRect(128, 112, 64, 14);
-  ctx.fillRect(142, 132, 36, 58);
-
-  const frameX = 82, frameY = 78, frameW = 156, frameH = 126;
-  ctx.fillStyle = "#6b4d2d";
-  ctx.fillRect(frameX, frameY, frameW, frameH);
-  ctx.fillStyle = "#8a6438";
-  ctx.fillRect(frameX + 8, frameY + 8, frameW - 16, frameH - 16);
-  ctx.fillStyle = "#c69a62";
-  ctx.fillRect(frameX + 16, frameY + 16, frameW - 32, frameH - 32);
-  ctx.fillStyle = "#8c6239";
-  ctx.fillRect(frameX + frameW - 10, frameY + 12, 10, frameH - 24);
-  const artMargin = 24;
-  ctx.drawImage(spriteCanvas, frameX + artMargin, frameY + artMargin - 2, frameW - artMargin * 2, frameH - artMargin * 2);
+  return minecraftSolidArtCache.get(sourceUrl);
 }
 
-function sampleMinecraftMobRegionColor(spriteCanvas, y0, y1, fallback = { r: 160, g: 128, b: 96 }) {
+async function loadMinecraftSolidArt(sourceUrl) {
+  const img = await loadMinecraftImageForAnalysis(sourceUrl);
+  const photo = document.createElement("canvas");
+  photo.width = img.width;
+  photo.height = img.height;
+  photo.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0);
+  const canvas = scaleCanvasToEdge(photo, 1200);
+  // 背景を消して登録した写真は、その形をそのまま使う。
+  if (getMinecraftSolidClearRatio(canvas) > 0.02) return { canvas: cropMinecraftSolidArt(canvas), isShapeFound: true };
   try {
-    const sampleSize = 32;
-    const c = document.createElement("canvas");
-    c.width = sampleSize;
-    c.height = sampleSize;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(spriteCanvas, 0, 0, sampleSize, sampleSize);
-    const data = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
-    const startY = Math.max(0, Math.floor(sampleSize * y0));
-    const endY = Math.min(sampleSize, Math.ceil(sampleSize * y1));
-    let r = 0, g = 0, b = 0, count = 0;
-    for (let y = startY; y < endY; y++) {
-      for (let x = 4; x < sampleSize - 4; x++) {
-        const idx = (y * sampleSize + x) * 4;
-        const a = data[idx + 3];
-        const pr = data[idx], pg = data[idx + 1], pb = data[idx + 2];
-        const brightness = (pr + pg + pb) / 3;
-        const chroma = Math.max(pr, pg, pb) - Math.min(pr, pg, pb);
-        if (a < 24 || (brightness > 246 && chroma < 12)) continue;
-        r += pr; g += pg; b += pb; count++;
+    const cutout = await cutOutArtworkCanvas(canvas, { isSolid: true, allowShape: true, isRequested: true });
+    if (cutout?.isTransparent) return { canvas: cropMinecraftSolidArt(cutout.canvas), isShapeFound: true };
+  } catch (err) {
+    console.warn("Minecraft solid cutout skipped:", err);
+    // 通信の失敗などは、次に開いたときにもう一度試す。
+    minecraftSolidArtCache.delete(sourceUrl);
+  }
+  return { canvas, isShapeFound: false };
+}
+
+function getMinecraftSolidClearRatio(canvas) {
+  const pixels = getCanvasPixels(canvas);
+  let clear = 0;
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] < 24) clear++;
+  return clear / (pixels.length / 4);
+}
+
+function cropMinecraftSolidArt(canvas) {
+  const pixels = getCanvasPixels(canvas);
+  const { width, height } = canvas;
+  let left = width, right = -1, top = height, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] < 128) continue;
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < left) return canvas;
+  const cropped = document.createElement("canvas");
+  cropped.width = right - left + 1;
+  cropped.height = bottom - top + 1;
+  cropped.getContext("2d", { willReadFrequently: true }).drawImage(canvas, -left, -top);
+  return cropped;
+}
+
+// 写真を cols×rows のマスに分け、作品が写っているマスを 1 にする。
+function getMinecraftSolidMask(canvas, cols, rows) {
+  const pixels = getCanvasPixels(resampleArtworkCanvas(canvas, cols, rows));
+  const mask = new Uint8Array(cols * rows);
+  for (let i = 0; i < mask.length; i++) mask[i] = pixels[i * 4 + 3] >= 100 ? 1 : 0;
+  return mask;
+}
+
+// 横の写真がないときの、各マスの厚み（中心から手前までのマス数）。太い所ほど厚く、ふちは薄く丸める。
+function getMinecraftSolidHalfDepths(mask, cols, rows, scale) {
+  const filled = [], empty = [];
+  for (let y = -1; y <= rows; y++) {
+    for (let x = -1; x <= cols; x++) {
+      const isInside = x >= 0 && y >= 0 && x < cols && y < rows && mask[y * cols + x];
+      if (isInside) filled.push([x, y]);
+      // 床につく下側は「ふち」に数えない。底が薄くなると、浮いて見えるため。
+      else if (y < rows) empty.push([x, y]);
+    }
+  }
+  const cells = filled.map(([x, y]) => ({
+    x, y, edge: Math.sqrt(empty.reduce((min, [ex, ey]) => Math.min(min, (ex - x) ** 2 + (ey - y) ** 2), Infinity)) - 0.5
+  }));
+  const half = new Float32Array(cols * rows);
+  cells.forEach(cell => {
+    // そのマスを含む、作品の中に収まるいちばん大きな円の半径。
+    const radius = cells.reduce((max, other) => (other.edge > max && Math.hypot(other.x - cell.x, other.y - cell.y) < other.edge ? other.edge : max), cell.edge);
+    half[cell.y * cols + cell.x] = Math.max(1, scale * Math.sqrt(radius ** 2 - (radius - cell.edge) ** 2));
+  });
+  return half;
+}
+
+// 1行の中で、作品が続いている範囲を [始まり, 終わり+1] で返す。
+function getMinecraftSolidRuns(mask, cols, row) {
+  const runs = [];
+  for (let x = 0; x < cols; x++) {
+    if (!mask[row * cols + x]) continue;
+    const start = x;
+    while (x < cols && mask[row * cols + x]) x++;
+    runs.push([start, x]);
+  }
+  return runs;
+}
+
+function buildMinecraftSolidVoxels(front, side, top, grid) {
+  const unit = grid / Math.max(front.canvas.width, front.canvas.height);
+  const width = Math.max(1, Math.round(front.canvas.width * unit));
+  const height = Math.max(1, Math.round(front.canvas.height * unit));
+  const mask = front.isShapeFound ? getMinecraftSolidMask(front.canvas, width, height) : new Uint8Array(width * height).fill(1);
+  const clampDepth = value => Math.max(2, Math.min(grid, Math.round(value)));
+  let depth = 2, half = null, sideMask = null, topMask = null;
+  if (side) {
+    depth = clampDepth(height * side.canvas.width / side.canvas.height);
+    sideMask = getMinecraftSolidMask(side.canvas, depth, height);
+  } else if (top) {
+    depth = clampDepth(width * top.canvas.height / top.canvas.width);
+  } else if (front.isShapeFound) {
+    half = getMinecraftSolidHalfDepths(mask, width, height, getMinecraftVoxelReliefMeta().depthScale);
+    depth = Math.max(2, Math.round(Math.max(...half)) * 2);
+  }
+  if (top) topMask = getMinecraftSolidMask(top.canvas, width, depth);
+  const sideRuns = side ? Array.from({ length: height }, (_, y) => getMinecraftSolidRuns(sideMask, depth, y)) : null;
+  const cells = new Uint8Array(width * height * depth);
+  const at = (x, y, z) => (z * height + y) * width + x;
+  for (let y = 0; y < height; y++) {
+    for (const [x0, x1] of getMinecraftSolidRuns(mask, width, y)) {
+      let zRuns = [[0, depth]];
+      if (side) {
+        for (let step = 0; step < height; step++) {
+          const near = sideRuns[y - step]?.length ? sideRuns[y - step] : sideRuns[y + step];
+          if (near?.length) { zRuns = near; break; }
+        }
+      } else if (top) {
+        // 上の写真だけのときは、細い所ほど奥行きも小さくする。
+        const size = Math.max(2, Math.round(depth * (x1 - x0) / width));
+        const start = Math.floor((depth - size) / 2);
+        zRuns = [[start, start + size]];
+      }
+      for (let x = x0; x < x1; x++) {
+        if (half) {
+          const reach = Math.max(1, Math.round(half[y * width + x]));
+          for (let z = Math.max(0, depth / 2 - reach); z < Math.min(depth, depth / 2 + reach); z++) cells[at(x, y, z)] = 1;
+          continue;
+        }
+        if (!side && !top) {
+          for (let z = 0; z < depth; z++) cells[at(x, y, z)] = 1;
+          continue;
+        }
+        const u = (x + 0.5 - x0) / (x1 - x0);
+        for (const [z0, z1] of zRuns) {
+          let isFilled = false;
+          for (let z = z0; z < z1; z++) {
+            const v = (z + 0.5 - z0) / (z1 - z0);
+            // 上の写真があればその輪郭、なければ角を少し丸めた四角を、断面の形にする。
+            const isInside = topMask
+              ? topMask[Math.floor((1 - v) * depth) * width + Math.floor(u * width)]
+              : (u * 2 - 1) ** 4 + (v * 2 - 1) ** 4 <= 1;
+            if (isInside) { cells[at(x, y, z)] = 1; isFilled = true; }
+          }
+          // 正面の輪郭が欠けないよう、必ず1マスは残す。
+          if (!isFilled) cells[at(x, y, Math.floor((z0 + z1) / 2))] = 1;
+        }
       }
     }
-    if (!count) return fallback;
-    return { r: Math.round(r / count), g: Math.round(g / count), b: Math.round(b / count) };
-  } catch (err) {
-    return fallback;
   }
+  return { cells, width, height, depth };
 }
 
-function getMinecraftMobPhotoCrop(sourceCanvas) {
-  const width = sourceCanvas?.width || 0;
-  const height = sourceCanvas?.height || 0;
-  if (!width || !height) return null;
-  const sampleSize = 48;
-  const sample = document.createElement("canvas");
-  sample.width = sampleSize;
-  sample.height = sampleSize;
-  const ctx = sample.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(sourceCanvas, 0, 0, sampleSize, sampleSize);
-  const data = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
-  const getPixel = (x, y) => {
-    const idx = (y * sampleSize + x) * 4;
-    return { r: data[idx], g: data[idx + 1], b: data[idx + 2], a: data[idx + 3] };
+// となり合う四角をまとめて直方体にし、Minecraftの負担を減らす。伸ばす順番を変えて、いちばん少なくなるものを使う。
+function mergeMinecraftSolidVoxels({ cells, width, height, depth }) {
+  const size = [width, height, depth];
+  const index = p => (p[2] * height + p[1]) * width + p[0];
+  const isAll = (from, to, test) => {
+    for (let z = from[2]; z < to[2]; z++) for (let y = from[1]; y < to[1]; y++) for (let x = from[0]; x < to[0]; x++) {
+      if (!test(index([x, y, z]))) return false;
+    }
+    return true;
   };
-  const corners = [
-    getPixel(0, 0),
-    getPixel(sampleSize - 1, 0),
-    getPixel(0, sampleSize - 1),
-    getPixel(sampleSize - 1, sampleSize - 1)
-  ].filter(p => p.a >= 24);
-  const bg = corners.length ? {
-    r: Math.round(corners.reduce((sum, p) => sum + p.r, 0) / corners.length),
-    g: Math.round(corners.reduce((sum, p) => sum + p.g, 0) / corners.length),
-    b: Math.round(corners.reduce((sum, p) => sum + p.b, 0) / corners.length)
-  } : null;
-  let minX = sampleSize, minY = sampleSize, maxX = -1, maxY = -1, count = 0;
-  for (let y = 0; y < sampleSize; y++) {
-    for (let x = 0; x < sampleSize; x++) {
-      const p = getPixel(x, y);
-      if (p.a < 24) continue;
-      const brightness = (p.r + p.g + p.b) / 3;
-      const chroma = Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b);
-      const bgDistance = bg ? Math.abs(p.r - bg.r) + Math.abs(p.g - bg.g) + Math.abs(p.b - bg.b) : 999;
-      if (brightness > 240 && chroma < 18) continue;
-      if (bg && bgDistance < 44 && brightness > 168) continue;
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-      count++;
+  let best = null;
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const used = new Uint8Array(cells.length);
+    const boxes = [];
+    for (let z = 0; z < depth; z++) for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const from = [x, y, z], to = [x + 1, y + 1, z + 1];
+      if (!cells[index(from)] || used[index(from)]) continue;
+      for (const axis of order) {
+        while (to[axis] < size[axis]) {
+          const a = from.slice(), b = to.slice();
+          a[axis] = to[axis];
+          b[axis] = to[axis] + 1;
+          if (!isAll(a, b, i => cells[i] && !used[i])) break;
+          to[axis]++;
+        }
+      }
+      isAll(from, to, i => { used[i] = 1; return true; });
+      boxes.push({ from, to });
     }
+    if (!best || boxes.length < best.length) best = boxes;
   }
-  const grid = [16, 24, 32].includes(Number(currentMinecraftVoxelGridSize)) ? Number(currentMinecraftVoxelGridSize) : 24;
-  const safeMargin = grid >= 32 ? 0.08 : (grid >= 24 ? 0.10 : 0.12);
-  let x0 = safeMargin;
-  let y0 = 0.04;
-  let x1 = 1 - safeMargin;
-  let y1 = 0.96;
-  if (count >= 12) {
-    const padX = grid >= 32 ? 0.13 : 0.16;
-    const padY = 0.10;
-    x0 = Math.max(0.04, minX / sampleSize - padX);
-    x1 = Math.min(0.96, (maxX + 1) / sampleSize + padX);
-    y0 = Math.max(0, minY / sampleSize - padY);
-    y1 = Math.min(1, (maxY + 1) / sampleSize + padY);
-    const minWidth = grid >= 32 ? 0.70 : 0.74;
-    const minHeight = 0.78;
-    const cx = Math.max(0.38, Math.min(0.62, (x0 + x1) / 2));
-    const cy = Math.max(0.42, Math.min(0.58, (y0 + y1) / 2));
-    if (x1 - x0 < minWidth) {
-      x0 = cx - minWidth / 2;
-      x1 = cx + minWidth / 2;
-    }
-    if (y1 - y0 < minHeight) {
-      y0 = cy - minHeight / 2;
-      y1 = cy + minHeight / 2;
-    }
-    x0 = Math.max(0.02, x0);
-    y0 = Math.max(0, y0);
-    x1 = Math.min(0.98, x1);
-    y1 = Math.min(1, y1);
-  }
-  const cropW = Math.max(1, (x1 - x0) * width);
-  const cropH = Math.max(1, (y1 - y0) * height);
-  const part = (top, bottom) => ({
-    sx: x0 * width,
-    sy: (y0 + (y1 - y0) * top) * height,
-    sw: cropW,
-    sh: Math.max(1, cropH * (bottom - top))
+  // ほかの直方体にすっかり隠れる面は作らない。
+  const faces = { west: [0, 1], east: [0, 0], down: [1, 1], up: [1, 0], south: [2, 1], north: [2, 0] };
+  best.forEach(box => {
+    box.faces = Object.keys(faces).filter(name => {
+      const [axis, isEnd] = faces[name];
+      const edge = isEnd ? box.to[axis] : box.from[axis] - 1;
+      if (edge < 0 || edge >= size[axis]) return true;
+      const a = box.from.slice(), b = box.to.slice();
+      a[axis] = edge;
+      b[axis] = edge + 1;
+      return !isAll(a, b, i => cells[i]);
+    });
   });
-  return {
-    crop: { sx: x0 * width, sy: y0 * height, sw: cropW, sh: cropH },
-    hat: part(0, 0.20),
-    head: part(0.12, 0.52),
-    body: part(0.42, 0.84),
-    base: part(0.76, 1)
-  };
+  return best;
 }
 
-function getMinecraftMobTextureRegions(textureInfo, sourceCanvas) {
-  return textureInfo?.mobRegions || getMinecraftMobPhotoCrop(sourceCanvas);
-}
-
-function getMinecraftMobPartColor(textureInfo, name, fallback) {
-  const color = textureInfo?.partColors?.[name] || fallback || textureInfo?.frontColor || { r: 156, g: 126, b: 92 };
-  return color;
-}
-
-
-function estimateMinecraftMobTemplateFromCanvas(frontCanvas, sideCanvas = null, topCanvas = null) {
-  const fallback = { type: "tall", label: "縦長", score: 0 };
-  if (!frontCanvas) return fallback;
-  const crop = getMinecraftMobPhotoCrop(frontCanvas)?.crop || { sx: 0, sy: 0, sw: frontCanvas.width || 1, sh: frontCanvas.height || 1 };
-  const aspect = crop.sh / Math.max(1, crop.sw);
-  const widthRatio = crop.sw / Math.max(1, frontCanvas.width || crop.sw);
-  let boxScore = 0;
-  if (aspect < 1.34) boxScore += 2;
-  if (widthRatio > 0.72) boxScore += 1;
-  if (sideCanvas) {
-    const sideCrop = getMinecraftMobPhotoCrop(sideCanvas)?.crop;
-    if (sideCrop && sideCrop.sw / Math.max(1, sideCanvas.width) > 0.68) boxScore += 1;
+// 透明な所を近くの作品の色で埋める。ふちの面に背景の色や穴が出ないようにするため。
+function fillMinecraftSolidColors(canvas, width, height) {
+  const scaled = resampleArtworkCanvas(canvas, width, height);
+  const solid = document.createElement("canvas");
+  solid.width = width;
+  solid.height = height;
+  const solidCtx = solid.getContext("2d", { willReadFrequently: true });
+  solidCtx.drawImage(scaled, 0, 0);
+  const image = solidCtx.getImageData(0, 0, width, height);
+  for (let i = 3; i < image.data.length; i += 4) if (image.data[i] < 230) image.data[i] = 0;
+  solidCtx.putImageData(image, 0, 0);
+  const filled = document.createElement("canvas");
+  filled.width = width;
+  filled.height = height;
+  const ctx = filled.getContext("2d", { willReadFrequently: true });
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.drawImage(solid, 0, 0);
+  let small = solid;
+  while (small.width > 1 || small.height > 1) {
+    small = resampleArtworkCanvas(small, Math.max(1, Math.ceil(small.width / 2)), Math.max(1, Math.ceil(small.height / 2)));
+    for (let i = 0; i < 6; i++) ctx.drawImage(small, 0, 0, width, height);
   }
-  if (topCanvas) {
-    const topCrop = getMinecraftMobPhotoCrop(topCanvas)?.crop;
-    if (topCrop) {
-      const topAspect = topCrop.sw / Math.max(1, topCrop.sh);
-      if (topAspect > 1.15 || topCrop.sw / Math.max(1, topCanvas.width) > 0.70) boxScore += 1;
-    }
-  }
-  return boxScore >= 3 ? { type: "box", label: "箱型", score: boxScore } : { type: "tall", label: "縦長", score: boxScore };
+  const result = ctx.getImageData(0, 0, width, height);
+  for (let i = 3; i < result.data.length; i += 4) result.data[i] = 255;
+  ctx.putImageData(result, 0, 0);
+  return filled;
 }
 
-function getMinecraftMobTemplate(textureInfo) {
-  const type = textureInfo?.mobTemplate?.type === "box" ? "box" : "tall";
-  return { type, label: type === "box" ? "箱型" : "縦長" };
-}
-
-function drawMinecraftMobPart(ctx, x, y, w, h, depth, color, frontCanvas, sx, sy, sw, sh, sideCanvas = null, sideRegion = null, topCanvas = null, topRegion = null) {
-  const side = shadeMinecraftColor(color, 0.72);
-  const top = shadeMinecraftColor(color, 1.13);
-  ctx.fillStyle = `rgb(${side.r},${side.g},${side.b})`;
-  ctx.beginPath();
-  ctx.moveTo(x + w, y);
-  ctx.lineTo(x + w + depth, y - depth * 0.45);
-  ctx.lineTo(x + w + depth, y + h - depth * 0.45);
-  ctx.lineTo(x + w, y + h);
-  ctx.closePath();
-  ctx.fill();
-  if (sideCanvas && sideRegion) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x + w, y);
-    ctx.lineTo(x + w + depth, y - depth * 0.45);
-    ctx.lineTo(x + w + depth, y + h - depth * 0.45);
-    ctx.lineTo(x + w, y + h);
-    ctx.closePath();
-    ctx.clip();
-    ctx.globalAlpha = 0.72;
-    ctx.drawImage(sideCanvas, sideRegion.sx, sideRegion.sy, sideRegion.sw, sideRegion.sh, x + w, y - depth * 0.45, depth, h);
-    ctx.restore();
-  }
-  ctx.fillStyle = `rgb(${top.r},${top.g},${top.b})`;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + depth, y - depth * 0.45);
-  ctx.lineTo(x + w + depth, y - depth * 0.45);
-  ctx.lineTo(x + w, y);
-  ctx.closePath();
-  ctx.fill();
-  if (topCanvas && topRegion) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + depth, y - depth * 0.45);
-    ctx.lineTo(x + w + depth, y - depth * 0.45);
-    ctx.lineTo(x + w, y);
-    ctx.closePath();
-    ctx.clip();
-    ctx.globalAlpha = 0.68;
-    ctx.drawImage(topCanvas, topRegion.sx, topRegion.sy, topRegion.sw, topRegion.sh, x, y - depth * 0.45, w + depth, Math.max(1, depth * 0.55));
-    ctx.restore();
-  }
-  ctx.fillStyle = `rgb(${color.r},${color.g},${color.b})`;
-  ctx.fillRect(x, y, w, h);
-  if (frontCanvas) ctx.drawImage(frontCanvas, sx, sy, sw, sh, x, y, w, h);
-  ctx.fillStyle = "rgba(255,255,255,0.10)";
-  ctx.fillRect(x + 3, y + 3, Math.max(2, w - 6), 3);
-  ctx.strokeStyle = "rgba(15,23,42,0.16)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-}
-
-function drawMinecraftVoxelExhibitPreview(ctx, canvas, spriteCanvas, textureInfo = currentMinecraftVoxelTextureInfo) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  bg.addColorStop(0, "#f8fafc");
-  bg.addColorStop(1, "#e8eef5");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  for (let y = canvas.height * 0.70; y < canvas.height; y += 24) {
-    for (let x = -20; x < canvas.width + 20; x += 34) {
-      ctx.fillStyle = ((Math.floor((x + 20) / 34) + Math.floor((y - canvas.height * 0.70) / 24)) % 2 === 0) ? "#d9d0ba" : "#cfc4aa";
-      ctx.fillRect(x, y, 34, 24);
-    }
-  }
-  const scale = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize).previewScale || 1;
-  const cx = canvas.width / 2;
-  const baseY = 258;
-  const bodyColor = getMinecraftMobPartColor(textureInfo, "body", sampleMinecraftMobRegionColor(spriteCanvas, 0.38, 0.75, textureInfo?.frontColor));
-  const headColor = getMinecraftMobPartColor(textureInfo, "head", sampleMinecraftMobRegionColor(spriteCanvas, 0.14, 0.42, bodyColor));
-  const hatColor = getMinecraftMobPartColor(textureInfo, "hat", sampleMinecraftMobRegionColor(spriteCanvas, 0.02, 0.18, headColor));
-  const baseColor = getMinecraftMobPartColor(textureInfo, "base", sampleMinecraftMobRegionColor(spriteCanvas, 0.74, 0.98, { r: 150, g: 112, b: 70 }));
-  const frontCanvas = textureInfo?.canvas || spriteCanvas;
-  const regions = getMinecraftMobTextureRegions(textureInfo, spriteCanvas);
-  const rect = (name, fallbackY, fallbackH) => regions?.[name] || {
-    sx: 0,
-    sy: spriteCanvas.height * fallbackY,
-    sw: spriteCanvas.width,
-    sh: spriteCanvas.height * fallbackH
-  };
-  const baseRegion = rect("base", 0.78, 0.18);
-  const bodyRegion = rect("body", 0.44, 0.30);
-  const headRegion = rect("head", 0.14, 0.30);
-  const hatRegion = rect("hat", 0, 0.15);
-  const sideRegions = textureInfo?.sideRegions || {};
-  const topRegions = textureInfo?.topRegions || {};
-  const sideCanvas = textureInfo?.hasSide ? frontCanvas : null;
-  const topCanvas = textureInfo?.hasTop ? frontCanvas : null;
-  ctx.fillStyle = "rgba(15,23,42,0.18)";
-  ctx.beginPath();
-  ctx.ellipse(cx + 10, baseY + 8, 66 * scale, 16 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const template = getMinecraftMobTemplate(textureInfo);
-  if (template.type === "box") {
-    const armRegion = rect("arm", 0.50, 0.24);
-    const legRegion = rect("leg", 0.72, 0.20);
-    const armColor = getMinecraftMobPartColor(textureInfo, "arm", bodyColor);
-    const legColor = getMinecraftMobPartColor(textureInfo, "leg", baseColor);
-    drawMinecraftMobPart(ctx, cx - 64 * scale, baseY - 16 * scale, 128 * scale, 14 * scale, 10 * scale, baseColor, frontCanvas, baseRegion.sx, baseRegion.sy, baseRegion.sw, baseRegion.sh, sideCanvas, sideRegions.base, topCanvas, topRegions.base);
-    drawMinecraftMobPart(ctx, cx - 78 * scale, baseY - 106 * scale, 32 * scale, 68 * scale, 15 * scale, armColor, frontCanvas, armRegion.sx, armRegion.sy, armRegion.sw, armRegion.sh, sideCanvas, sideRegions.arm || sideRegions.body, topCanvas, topRegions.arm || topRegions.body);
-    drawMinecraftMobPart(ctx, cx + 46 * scale, baseY - 106 * scale, 32 * scale, 68 * scale, 15 * scale, armColor, frontCanvas, armRegion.sx, armRegion.sy, armRegion.sw, armRegion.sh, sideCanvas, sideRegions.arm || sideRegions.body, topCanvas, topRegions.arm || topRegions.body);
-    drawMinecraftMobPart(ctx, cx - 39 * scale, baseY - 108 * scale, 78 * scale, 78 * scale, 17 * scale, bodyColor, frontCanvas, bodyRegion.sx, bodyRegion.sy, bodyRegion.sw, bodyRegion.sh, sideCanvas, sideRegions.body, topCanvas, topRegions.body);
-    drawMinecraftMobPart(ctx, cx - 38 * scale, baseY - 30 * scale, 30 * scale, 22 * scale, 10 * scale, legColor, frontCanvas, legRegion.sx, legRegion.sy, legRegion.sw, legRegion.sh, sideCanvas, sideRegions.leg || sideRegions.base, topCanvas, topRegions.leg || topRegions.base);
-    drawMinecraftMobPart(ctx, cx + 8 * scale, baseY - 30 * scale, 30 * scale, 22 * scale, 10 * scale, legColor, frontCanvas, legRegion.sx, legRegion.sy, legRegion.sw, legRegion.sh, sideCanvas, sideRegions.leg || sideRegions.base, topCanvas, topRegions.leg || topRegions.base);
-    drawMinecraftMobPart(ctx, cx - 45 * scale, baseY - 182 * scale, 90 * scale, 74 * scale, 16 * scale, headColor, frontCanvas, headRegion.sx, headRegion.sy, headRegion.sw, headRegion.sh, sideCanvas, sideRegions.head, topCanvas, topRegions.head);
-    drawMinecraftMobPart(ctx, cx - 48 * scale, baseY - 202 * scale, 96 * scale, 16 * scale, 11 * scale, hatColor, frontCanvas, hatRegion.sx, hatRegion.sy, hatRegion.sw, hatRegion.sh, sideCanvas, sideRegions.hat, topCanvas, topRegions.hat);
-  } else {
-    // 縦長タイプはv267以降の帽子・頭・縦長胴体・薄い土台の方針を維持する。
-    drawMinecraftMobPart(ctx, cx - 52 * scale, baseY - 16 * scale, 104 * scale, 16 * scale, 10 * scale, baseColor, frontCanvas, baseRegion.sx, baseRegion.sy, baseRegion.sw, baseRegion.sh, sideCanvas, sideRegions.base, topCanvas, topRegions.base);
-    drawMinecraftMobPart(ctx, cx - 28 * scale, baseY - 112 * scale, 56 * scale, 92 * scale, 13 * scale, bodyColor, frontCanvas, bodyRegion.sx, bodyRegion.sy, bodyRegion.sw, bodyRegion.sh, sideCanvas, sideRegions.body, topCanvas, topRegions.body);
-    drawMinecraftMobPart(ctx, cx - 35 * scale, baseY - 176 * scale, 70 * scale, 60 * scale, 14 * scale, headColor, frontCanvas, headRegion.sx, headRegion.sy, headRegion.sw, headRegion.sh, sideCanvas, sideRegions.head, topCanvas, topRegions.head);
-    drawMinecraftMobPart(ctx, cx - 43 * scale, baseY - 198 * scale, 86 * scale, 16 * scale, 10 * scale, hatColor, frontCanvas, hatRegion.sx, hatRegion.sy, hatRegion.sw, hatRegion.sh, sideCanvas, sideRegions.hat, topCanvas, topRegions.hat);
+// 正面の顔や絵が背中にも出ないよう、背中は上下の数行ごとの代表色で塗る。
+function drawMinecraftSolidBack(ctx, frontColors, mask, width, height, offsetY) {
+  const pixels = getCanvasPixels(resampleArtworkCanvas(frontColors, width, height));
+  const p = MINECRAFT_SOLID_CELL_PIXELS;
+  for (let y = 0; y < height; y++) {
+    getMinecraftSolidRuns(mask, width, y).forEach(([x0, x1], order) => {
+      const colors = [];
+      for (let row = Math.max(0, y - 2); row <= Math.min(height - 1, y + 2); row++) {
+        for (let x = x0; x < x1; x++) if (mask[row * width + x]) colors.push(pixels.subarray((row * width + x) * 4, (row * width + x) * 4 + 3));
+      }
+      // ほかの色との差の合計がいちばん小さい色を、代表色にする。
+      const distance = color => colors.reduce((sum, other) => sum + Math.abs(color[0] - other[0]) + Math.abs(color[1] - other[1]) + Math.abs(color[2] - other[2]), 0);
+      const color = colors.map(value => ({ value, total: distance(value) })).reduce((best, item) => item.total < best.total ? item : best).value;
+      ctx.fillStyle = `rgb(${Array.from(color).join(",")})`;
+      // 面の境目に透明なすき間が出ないよう、最初の色は行のはしまで塗っておく。
+      if (order === 0) ctx.fillRect(0, offsetY + y * p, width * p, p);
+      ctx.fillRect(x0 * p, offsetY + y * p, (x1 - x0) * p, p);
+    });
   }
 }
 
-function buildMinecraftVoxelExhibitGeometry(geometryId, spriteCanvas, textureInfoOrSize = currentMinecraftResolvedTextureSize || 128) {
-  const textureInfo = (textureInfoOrSize && typeof textureInfoOrSize === "object") ? textureInfoOrSize : null;
-  const textureSize = textureInfo?.frontSize || Number(textureInfoOrSize) || currentMinecraftResolvedTextureSize || 128;
-  const textureWidth = textureInfo?.textureWidth || textureSize;
-  const textureHeight = textureInfo?.textureHeight || textureSize;
-  const sideUv = textureInfo?.sideUv || { uv: [0, 0], uv_size: [1, 1] };
-  const topUv = textureInfo?.topUv || sideUv;
-  const partSideUvs = textureInfo?.partSideUvs || {};
-  const partTopUvs = textureInfo?.partTopUvs || {};
-  const partBackUvs = textureInfo?.partBackUvs || {};
-  const scale = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize).geometryScale || 1;
-  const uv = (name, y, h) => textureInfo?.uvRegions?.[name] || ({ uv: [0, Math.max(0, Math.round(textureSize * y))], uv_size: [textureSize, Math.max(1, Math.round(textureSize * h))] });
-  const headUv = uv("head", 0.12, 0.40);
-  const hatUv = uv("hat", 0, 0.20);
-  const bodyUv = uv("body", 0.42, 0.42);
-  const baseUv = uv("base", 0.76, 0.24);
-  const armUv = uv("arm", 0.50, 0.24);
-  const legUv = uv("leg", 0.72, 0.20);
-  const cube = (origin, size, frontUv, extraFaces = {}) => ({
-    origin: origin.map(v => Number((v * scale).toFixed(3))),
-    size: size.map(v => Number((v * scale).toFixed(3))),
-    uv: {
-      north: frontUv,
-      south: extraFaces.south || frontUv,
-      east: extraFaces.east || frontUv,
-      west: extraFaces.west || frontUv,
-      up: extraFaces.up || frontUv,
-      down: extraFaces.down || frontUv
-    }
-  });
-  const template = getMinecraftMobTemplate(textureInfo);
-  const face = (name, fallbackName = name) => ({
-    south: partBackUvs[name] || partBackUvs[fallbackName] || partSideUvs[fallbackName] || sideUv,
-    east: partSideUvs[name] || partSideUvs[fallbackName] || sideUv,
-    west: partSideUvs[name] || partSideUvs[fallbackName] || sideUv,
-    up: partTopUvs[name] || partTopUvs[fallbackName] || topUv,
-    down: partBackUvs[name] || partBackUvs[fallbackName] || sideUv
-  });
-  const cubes = template.type === "box" ? [
-    cube([-6.4, 0, -3.2], [12.8, 0.8, 6.4], baseUv, face("base")),
-    cube([-7.8, 2.0, -2.55], [2.9, 6.4, 5.1], armUv, face("arm", "body")),
-    cube([4.9, 2.0, -2.55], [2.9, 6.4, 5.1], armUv, face("arm", "body")),
-    cube([-3.7, 1.2, -2.75], [7.4, 7.3, 5.5], bodyUv, face("body")),
-    cube([-3.5, 0.85, -2.35], [2.8, 2.1, 4.7], legUv, face("leg", "base")),
-    cube([0.7, 0.85, -2.35], [2.8, 2.1, 4.7], legUv, face("leg", "base")),
-    cube([-4.4, 8.9, -2.85], [8.8, 6.2, 5.7], headUv, face("head")),
-    cube([-4.7, 15.45, -2.65], [9.4, 1.2, 5.3], hatUv, face("hat"))
-  ] : [
-    // 縦長タイプは、写真は主に正面、側面は横写真、上面は上写真、背面は代表色UVで回り込みを防ぐ。
-    cube([-5.2, 0, -3.0], [10.4, 0.9, 6.0], baseUv, face("base")),
-    cube([-2.8, 1.15, -2.15], [5.6, 8.1, 4.3], bodyUv, face("body")),
-    cube([-3.45, 9.6, -2.55], [6.9, 5.3, 5.1], headUv, face("head")),
-    cube([-4.25, 15.15, -2.5], [8.5, 1.25, 5.0], hatUv, face("hat"))
+function buildMinecraftSolidAtlas(front, side, top, { cells, width, height, depth }) {
+  const p = MINECRAFT_SOLID_CELL_PIXELS;
+  const layout = { front: [0, 0], back: [0, height * p], side: [width * p, 0], top: [width * p, height * p] };
+  const size = [
+    (width + Math.max(side ? depth : 0, top ? width : 0)) * p,
+    height * p + Math.max(height, top ? depth : 0) * p
   ];
+  const atlas = document.createElement("canvas");
+  [atlas.width, atlas.height] = size.map(value => 2 ** Math.ceil(Math.log2(value)));
+  const ctx = atlas.getContext("2d", { willReadFrequently: true });
+  const frontColors = fillMinecraftSolidColors(front.canvas, width * p, height * p);
+  ctx.drawImage(frontColors, ...layout.front);
+  const mask = new Uint8Array(width * height);
+  for (let i = 0; i < cells.length; i++) if (cells[i]) mask[i % mask.length] = 1;
+  drawMinecraftSolidBack(ctx, frontColors, mask, width, height, layout.back[1]);
+  if (side) ctx.drawImage(fillMinecraftSolidColors(side.canvas, depth * p, height * p), ...layout.side);
+  if (top) ctx.drawImage(fillMinecraftSolidColors(top.canvas, width * p, depth * p), ...layout.top);
+  return { atlas, layout };
+}
+
+// 形状データを作る。正面は north（z の小さい側）、写真の左は x の小さい側。
+// Minecraftの決まりで、x の小さい側の面が east、大きい側の面が west になる。
+function buildMinecraftSolidGeometry(boxes, { width, height, depth }, atlas, layout, hasSide, hasTop) {
+  const p = MINECRAFT_SOLID_CELL_PIXELS;
+  const cell = getMinecraftVoxelDisplaySizeMeta().blocks * 16 / Math.max(width, height);
+  const round = value => Number(value.toFixed(4));
+  const cubes = boxes.map(({ from: [x0, y0, z0], to: [x1, y1, z1], faces }) => {
+    const w = (x1 - x0) * p, h = (y1 - y0) * p, d = (z1 - z0) * p;
+    const area = (origin, x, y, sizeX, sizeY) => ({ uv: [origin[0] + x, origin[1] + y], uv_size: [sizeX, sizeY] });
+    // 横や上の写真がない面は、正面の写真のふちの色をそのまま奥へ伸ばす。
+    const uv = {
+      north: area(layout.front, x0 * p, y0 * p, w, h),
+      south: area(layout.back, x1 * p, y0 * p, -w, h),
+      east: hasSide ? area(layout.side, z1 * p, y0 * p, -d, h) : area(layout.front, x0 * p, y0 * p, 2, h),
+      west: hasSide ? area(layout.side, z0 * p, y0 * p, d, h) : area(layout.front, x1 * p - 2, y0 * p, 2, h),
+      up: hasTop ? area(layout.top, x0 * p, (depth - z1) * p, w, d) : area(layout.front, x0 * p, y0 * p, w, 2),
+      down: area(layout.front, x0 * p, y1 * p - 2, w, 2)
+    };
+    return {
+      origin: [(x0 - width / 2) * cell, (height - y1) * cell, (z0 - depth / 2) * cell].map(round),
+      size: [(x1 - x0) * cell, (y1 - y0) * cell, (z1 - z0) * cell].map(round),
+      uv: Object.fromEntries(faces.map(name => [name, uv[name]]))
+    };
+  });
+  const blocks = { width: width * cell / 16, height: height * cell / 16, depth: depth * cell / 16 };
+  return {
+    cubes, blocks,
+    description: {
+      texture_width: atlas.width,
+      texture_height: atlas.height,
+      visible_bounds_width: Math.ceil(Math.hypot(blocks.width, blocks.depth)) + 1,
+      visible_bounds_height: Math.ceil(blocks.height) + 1,
+      visible_bounds_offset: [0, round(blocks.height / 2), 0]
+    }
+  };
+}
+
+function buildMinecraftVoxelExhibitGeometry(geometryId, model) {
   return {
     format_version: "1.12.0",
     "minecraft:geometry": [{
-      description: {
-        identifier: geometryId,
-        texture_width: textureWidth,
-        texture_height: textureHeight,
-        visible_bounds_width: Number((2.2 * scale).toFixed(3)),
-        visible_bounds_height: Number((2.2 * scale).toFixed(3)),
-        visible_bounds_offset: [0, 0.75, 0]
-      },
-      bones: [{ name: "mob_work_entity", pivot: [0, 0, 0], cubes }]
+      description: { identifier: geometryId, ...model.geometry.description },
+      bones: [{ name: "solid_work_entity", pivot: [0, 0, 0], cubes: model.geometry.cubes }]
     }]
   };
 }
 
+function getMinecraftSolidPhotoUrls(work) {
+  const frontUrl = currentMinecraftPreviewTarget?.sourceUrl || "";
+  const getUrl = view => {
+    const media = getMinecraftSolidViewMedia(work, view);
+    const url = media?.url || media?.dataUrl || "";
+    return url === frontUrl ? "" : url;
+  };
+  return { front: frontUrl, side: getUrl("side"), top: getUrl("top") };
+}
+
+async function buildMinecraftSolidModel(work) {
+  const urls = getMinecraftSolidPhotoUrls(work);
+  // 横・上の写真は、形を見つけられたときだけ使う。スマホの負担を抑えるため1枚ずつ処理する。
+  const getExtraArt = async url => {
+    if (!url) return null;
+    try {
+      const art = await getMinecraftSolidArt(url);
+      return art.isShapeFound ? art : null;
+    } catch (err) {
+      console.warn("Minecraft solid view skipped:", err);
+      return null;
+    }
+  };
+  const front = await getMinecraftSolidArt(urls.front);
+  let side = front.isShapeFound ? await getExtraArt(urls.side) : null;
+  const top = front.isShapeFound ? await getExtraArt(urls.top) : null;
+  if (side && currentMinecraftSolidSideFlipped) {
+    const flipped = document.createElement("canvas");
+    flipped.width = side.canvas.width;
+    flipped.height = side.canvas.height;
+    const ctx = flipped.getContext("2d", { willReadFrequently: true });
+    ctx.setTransform(-1, 0, 0, 1, flipped.width, 0);
+    ctx.drawImage(side.canvas, 0, 0);
+    side = { ...side, canvas: flipped };
+  }
+  const voxels = buildMinecraftSolidVoxels(front, side, top, currentMinecraftVoxelGridSize);
+  const { atlas, layout } = buildMinecraftSolidAtlas(front, side, top, voxels);
+  return {
+    atlas,
+    geometry: buildMinecraftSolidGeometry(mergeMinecraftSolidVoxels(voxels), voxels, atlas, layout, !!side, !!top),
+    isShapeFound: front.isShapeFound,
+    hasSide: !!side,
+    hasTop: !!top,
+    skippedViews: [urls.side && !side ? "横" : "", urls.top && !top ? "上" : ""].filter(Boolean),
+    photoKey: [urls.front, side ? urls.side : "", top ? urls.top : ""].join("|")
+  };
+}
+
+function setMinecraftSolidNote(message) {
+  const noteEl = document.getElementById("minecraftSolidNote");
+  if (!noteEl) return;
+  noteEl.textContent = message;
+  noteEl.classList.toggle("hidden", !message);
+}
+
+// 設定や写真に合わせて立体を作り直す。isNew は、別の作品を開いたときや形式を切り替えたとき。
+async function refreshMinecraftSolidModel(isNew = false) {
+  const work = getMinecraftAddonTargetWork();
+  if (resolveMinecraftAddonStyle(work) !== "voxel") return;
+  const request = ++currentMinecraftSolidRequest;
+  const isCurrent = () => request === currentMinecraftSolidRequest && resolveMinecraftAddonStyle(getMinecraftAddonTargetWork()) === "voxel";
+  if (isNew) {
+    currentMinecraftSolidModel = null;
+    currentMinecraftSolidMessage = "作品の形を読みとっています…";
+    setMinecraftSolidNote("初回は少し時間がかかります。");
+    renderMinecraftSolidPreview();
+    // 計算中は画面が止まるため、先に表示を切り替える。
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  try {
+    const model = await buildMinecraftSolidModel(work);
+    if (!isCurrent()) return;
+    currentMinecraftSolidModel = model;
+    currentMinecraftSolidMessage = "";
+    setMinecraftPreviewStatus("");
+    if (!model.isShapeFound) {
+      setMinecraftSolidNote("作品の形を見つけられず、写真を板のように立てています。編集画面の ✂ で作品のまわりだけに切り取ると、形が出やすくなります。");
+    } else if (model.skippedViews.length) {
+      setMinecraftSolidNote(`${model.skippedViews.join("と")}の写真は、形を見つけられなかったため使っていません。`);
+    } else {
+      setMinecraftSolidNote("");
+    }
+  } catch (err) {
+    if (!isCurrent()) return;
+    console.error("Minecraft solid model failed:", err);
+    currentMinecraftSolidModel = null;
+    currentMinecraftSolidMessage = "立体を作れませんでした";
+    setMinecraftPreviewStatus("");
+    setMinecraftSolidNote("通信できる場所で、もう一度お試しください。");
+  }
+  updateMinecraftVoxelSizeUi();
+  renderMinecraftSolidPreview();
+}
+
+let minecraftSolidRenderer = null;
+
+function getMinecraftSolidRenderer() {
+  if (minecraftSolidRenderer && !minecraftSolidRenderer.gl.isContextLost()) return minecraftSolidRenderer;
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
+  if (!gl) return null;
+  const compile = (type, source) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
+  };
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, `
+    attribute vec3 position; attribute vec2 uv; attribute vec4 color;
+    uniform vec3 center; uniform vec4 turn; uniform vec2 zoom;
+    varying vec2 vUv; varying vec4 vColor;
+    void main() {
+      vec3 p = position - center;
+      p = vec3(p.x * turn.x + p.z * turn.y, p.y, p.z * turn.x - p.x * turn.y);
+      p = vec3(p.x, p.y * turn.z - p.z * turn.w, p.z * turn.z + p.y * turn.w);
+      gl_Position = vec4(p.xy * zoom, -p.z * 0.05, 1.0 - p.z * zoom.y * 0.12);
+      vUv = uv; vColor = color;
+    }`));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `
+    precision mediump float;
+    uniform sampler2D atlas; varying vec2 vUv; varying vec4 vColor;
+    void main() {
+      vec3 base = vUv.x < 0.0 ? vec3(1.0) : texture2D(atlas, vUv).rgb;
+      gl_FragColor = vec4(base * vColor.rgb * vColor.a, vColor.a);
+    }`));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  [["position", 3, 0], ["uv", 2, 12], ["color", 4, 20]].forEach(([name, size, offset]) => {
+    const location = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, size, gl.FLOAT, false, 36, offset);
+  });
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+    .forEach(([key, value]) => gl.texParameteri(gl.TEXTURE_2D, key, value));
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  minecraftSolidRenderer = { canvas, gl, program, model: null, modelVertices: 0 };
+  return minecraftSolidRenderer;
+}
+
+// 形状データを、見る人から見た向き（右が+x、手前が+z、1=1ブロック）の三角形に直す。
+function buildMinecraftSolidVertices(model) {
+  const out = [];
+  const quad = (corners, uvs, color) => [0, 1, 2, 0, 2, 3].forEach(i => out.push(...corners[i], ...uvs[i], ...color));
+  // 床の1マスは、Minecraftの1ブロック。
+  const noUv = [[-1, -1], [-1, -1], [-1, -1], [-1, -1]];
+  const reach = 6;
+  for (let z = -reach; z < reach; z++) {
+    for (let x = -reach; x < reach; x++) {
+      const fade = Math.max(0, 1 - Math.hypot(x + 0.5, z + 0.5) / reach);
+      if (!fade) continue;
+      const tone = (x + z) & 1 ? [0.74, 0.83, 0.62] : [0.68, 0.78, 0.55];
+      quad([[x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1]], noUv, [...tone, Math.min(1, fade * 1.6)]);
+    }
+  }
+  const floorVertices = out.length / 9;
+  const { texture_width: tw, texture_height: th } = model.geometry.description;
+  const shade = { up: 1, north: 0.94, south: 0.86, east: 0.76, west: 0.76, down: 0.55 };
+  model.geometry.cubes.forEach(({ origin, size, uv }) => {
+    const [x0, y0, z1] = [origin[0] / 16, origin[1] / 16, -origin[2] / 16];
+    const [x1, y1, z0] = [x0 + size[0] / 16, y0 + size[1] / 16, z1 - size[2] / 16];
+    // 各面の角を、テクスチャの左上から時計回りに並べる。
+    const corners = {
+      north: [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]],
+      south: [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]],
+      east: [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]],
+      west: [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]],
+      up: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]],
+      down: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]
+    };
+    Object.entries(uv).forEach(([name, { uv: [u, v], uv_size: [w, h] }]) => {
+      const [u0, u1, v0, v1] = [u / tw, (u + w) / tw, v / th, (v + h) / th];
+      quad(corners[name], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [shade[name], shade[name], shade[name], 1]);
+    });
+  });
+  return { data: new Float32Array(out), floorVertices };
+}
+
+function renderMinecraftSolidModel(model, width, height, { showFloor = true, view = currentMinecraftSolidView } = {}) {
+  const renderer = getMinecraftSolidRenderer();
+  if (!renderer) return null;
+  const { canvas, gl, program } = renderer;
+  if (renderer.model !== model) {
+    const { data, floorVertices } = buildMinecraftSolidVertices(model);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, model.atlas);
+    Object.assign(renderer, { model, floorVertices, modelVertices: data.length / 9 - floorVertices });
+  }
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  gl.viewport(0, 0, width, height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const uniform = name => gl.getUniformLocation(program, name);
+  const { blocks } = model.geometry;
+  const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
+  // どの向きに回しても枠からはみ出さない大きさにする。
+  const spanX = Math.hypot(blocks.width, blocks.depth);
+  const spanY = blocks.height * Math.cos(pitch) + spanX * Math.sin(Math.abs(pitch));
+  const zoom = Math.min(height * 1.7 / spanY, width * 1.7 / spanX);
+  gl.uniform3f(uniform("center"), 0, blocks.height / 2, 0);
+  gl.uniform4f(uniform("turn"), Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
+  gl.uniform2f(uniform("zoom"), zoom / width, zoom / height);
+  if (showFloor) {
+    gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLES, 0, renderer.floorVertices);
+    gl.depthMask(true);
+  }
+  gl.drawArrays(gl.TRIANGLES, renderer.floorVertices, renderer.modelVertices);
+  return canvas;
+}
+
+function drawMinecraftVoxelExhibitPreview(ctx, canvas) {
+  const pixelRatio = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = Math.round((canvas.clientWidth || 320) * pixelRatio);
+  canvas.height = Math.round((canvas.clientHeight || 320) * pixelRatio);
+  const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  sky.addColorStop(0, "#dbeafe");
+  sky.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let message = currentMinecraftSolidMessage;
+  if (currentMinecraftSolidModel) {
+    const rendered = renderMinecraftSolidModel(currentMinecraftSolidModel, canvas.width, canvas.height);
+    if (rendered) ctx.drawImage(rendered, 0, 0);
+    else message = "この端末では立体を表示できません";
+  }
+  if (!message) return;
+  ctx.fillStyle = "#475569";
+  ctx.font = `700 ${14 * pixelRatio}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.fillText(message, canvas.width / 2, canvas.height / 2);
+}
+
+function renderMinecraftSolidPreview() {
+  const canvas = document.getElementById("minecraftPixelCanvas");
+  if (canvas) drawMinecraftVoxelExhibitPreview(canvas.getContext("2d"), canvas);
+}
+
+function turnMinecraftSolidPreview(yaw, pitch) {
+  currentMinecraftSolidView = {
+    yaw: currentMinecraftSolidView.yaw + yaw,
+    pitch: Math.max(0, Math.min(70, currentMinecraftSolidView.pitch + pitch))
+  };
+  requestAnimationFrame(() => {
+    if (resolveMinecraftAddonStyle() === "voxel") renderMinecraftSolidPreview();
+  });
+}
+
+function bindMinecraftSolidPreviewControls() {
+  const canvas = document.getElementById("minecraftPixelCanvas");
+  if (!canvas) return;
+  let last = null;
+  canvas.onpointerdown = event => {
+    if (resolveMinecraftAddonStyle() !== "voxel") return;
+    last = [event.clientX, event.clientY];
+    canvas.setPointerCapture(event.pointerId);
+  };
+  canvas.onpointermove = event => {
+    if (!last) return;
+    const isTouch = event.pointerType === "touch";
+    // 指では、たての動きを画面のスクロールに残す。
+    turnMinecraftSolidPreview((event.clientX - last[0]) * 0.7, isTouch ? 0 : (event.clientY - last[1]) * 0.4);
+    last = [event.clientX, event.clientY];
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => { last = null; };
+  canvas.onkeydown = event => {
+    const turn = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[event.key];
+    if (!turn || resolveMinecraftAddonStyle() !== "voxel") return;
+    event.preventDefault();
+    turnMinecraftSolidPreview(...turn);
+  };
+}
+
+function setMinecraftSolidSideFlipped() {
+  currentMinecraftSolidSideFlipped = !currentMinecraftSolidSideFlipped;
+  refreshMinecraftSolidModel();
+}
+
+// アイテムのアイコンと「画像だけ保存」に使う、立体だけの画像。
+function getMinecraftSolidSnapshot(model, size, view) {
+  const rendered = renderMinecraftSolidModel(model, size, size, { showFloor: false, view });
+  if (!rendered) return model.atlas;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  canvas.getContext("2d").drawImage(rendered, 0, 0);
+  return canvas;
+}
+
+function canvasToPngBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("canvas_to_blob_failed")), "image/png");
+  });
+}
 
 function renderMinecraftPreviewCanvases(spriteCanvas) {
   currentMinecraftSpriteCanvas = spriteCanvas || null;
@@ -8381,14 +8179,11 @@ function renderMinecraftPreviewCanvases(spriteCanvas) {
     ctx.imageSmoothingEnabled = false;
     const addonStyle = resolveMinecraftAddonStyle(getMinecraftAddonTargetWork());
     if (addonStyle === "voxel") {
-      drawMinecraftVoxelExhibitPreview(ctx, framePreviewCanvas, spriteCanvas, currentMinecraftVoxelTextureInfo);
-    } else if (addonStyle === "solid") {
-      drawMinecraftSolidExhibitPreview(ctx, framePreviewCanvas, spriteCanvas);
+      drawMinecraftVoxelExhibitPreview(ctx, framePreviewCanvas);
     } else {
       drawMinecraftWallPreview(ctx, framePreviewCanvas, spriteCanvas);
     }
   }
-  updateMinecraftVoxelBackgroundCutRecommendationUi();
 }
 
 // v325: プレビュー中の作品と、まとめて入れる作品で同じ変換を使う。
@@ -8509,13 +8304,12 @@ function drawMinecraftPixelPreview(sourceUrl) {
 
   const img = new Image();
   img.crossOrigin = "anonymous";
-  img.onload = async function() {
+  img.onload = function() {
     try {
-      const targetWork = getMinecraftAddonTargetWork();
       const selectedStyle = currentMinecraftPreviewMode || "fidelity";
       const {
         spriteCanvas, detectedArtworkMode, autoDetectedArtworkMode, resolvedTextureSize, aspectRatio
-      } = createMinecraftSpriteFromImage(img, currentMinecraftArtworkMode, resolveMinecraftAddonStyle(targetWork) === "wall");
+      } = createMinecraftSpriteFromImage(img, currentMinecraftArtworkMode, true);
       currentMinecraftLastAutoDetectedArtworkMode = autoDetectedArtworkMode;
       currentMinecraftResolvedTextureSize = resolvedTextureSize;
       currentMinecraftWallAutoAspectRatio = aspectRatio;
@@ -8523,14 +8317,11 @@ function drawMinecraftPixelPreview(sourceUrl) {
       updateMinecraftWallSizeUi();
       updateMinecraftVoxelPreviewMetaUi();
       updateMinecraftTextureSizeUi(detectedArtworkMode);
-      if (resolveMinecraftAddonStyle(targetWork) === "voxel") {
-        currentMinecraftVoxelTextureInfo = await buildMinecraftVoxelTextureInfo(targetWork, spriteCanvas);
-      } else {
-        currentMinecraftVoxelTextureInfo = null;
-      }
       renderMinecraftPreviewCanvases(spriteCanvas);
 
-      if (currentMinecraftArtworkMode === "auto") {
+      if (resolveMinecraftAddonStyle() === "voxel") {
+        // 立体の案内は refreshMinecraftSolidModel で出す。
+      } else if (currentMinecraftArtworkMode === "auto") {
         if (detectedArtworkMode === "line") {
           const modeMeta = getMinecraftPencilModeMeta(currentMinecraftPencilMode);
           setMinecraftPreviewStatus(`自動判定：えんぴつ線画（${modeMeta.label} / ${resolvedTextureSize}px）。紙面を残したまま、線を見やすく補正しています。`, "success");
@@ -8601,16 +8392,14 @@ function buildMinecraftStableUuid(seed) {
 }
 
 function buildMinecraftAddonOptionSeed(addonStyle) {
-  const stylePart = addonStyle === "voxel" ? "mob" : (addonStyle === "solid" ? "solid" : "wall");
-  const grid = [16, 24, 32].includes(Number(currentMinecraftVoxelGridSize)) ? Number(currentMinecraftVoxelGridSize) : 24;
-  const display = ["standard", "large", "huge"].includes(currentMinecraftVoxelDisplaySize) ? currentMinecraftVoxelDisplaySize : "large";
-  const cut = ["soft", "normal", "strong"].includes(currentMinecraftVoxelBackgroundCutMode) ? currentMinecraftVoxelBackgroundCutMode : "normal";
-  const relief = ["standard", "clear", "real"].includes(currentMinecraftVoxelReliefMode) ? currentMinecraftVoxelReliefMode : "real";
   const textureSize = Number(currentMinecraftResolvedTextureSize) || 128;
-  const options = addonStyle === "voxel" || addonStyle === "solid"
-    ? [`grid:${grid}`, `display:${display}`, `cut:${cut}`, `relief:${relief}`]
+  const options = addonStyle === "voxel"
+    ? [
+        `placement:2`, `grid:${currentMinecraftVoxelGridSize}`, `display:${currentMinecraftVoxelDisplaySize}`, `depth:${currentMinecraftVoxelReliefMode}`,
+        `flip:${currentMinecraftSolidSideFlipped}`, `photos:${buildMinecraftStableHash(currentMinecraftSolidModel?.photoKey)}`
+      ]
     : [`texture:${textureSize}`, `wall:${getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection).key}`, `frame:${currentMinecraftFrameStyleSelection}`];
-  return [`app:v325`, `style:${stylePart}`, ...options].join("|");
+  return [`app:v326`, `style:${addonStyle}`, ...options].join("|");
 }
 
 function buildMinecraftAddonStableSlug(baseSlug, work, addonStyle, optionSeed = buildMinecraftAddonOptionSeed(addonStyle)) {
@@ -8620,7 +8409,7 @@ function buildMinecraftAddonStableSlug(baseSlug, work, addonStyle, optionSeed = 
     .replace(/_+/g, "_")
     .replace(/^_+|_+$/g, "")
     .slice(0, 20) || "frame_art";
-  const stylePart = addonStyle === "voxel" ? "mob" : (addonStyle === "solid" ? "solid" : "wall");
+  const stylePart = addonStyle === "voxel" ? "voxel" : "wall";
   const workPart = buildMinecraftStableHash(work?.id || work?.title || base).slice(0, 8);
   const optionPart = buildMinecraftStableHash(optionSeed).slice(0, 8);
   return `${base}_${stylePart}_${workPart}_${optionPart}`
@@ -8654,22 +8443,17 @@ function buildUniqueMinecraftAddonFileName(work, blockSlug) {
 
 window.downloadMinecraftSpritePng = async function(event) {
   if (event) event.stopPropagation();
-  if (!currentMinecraftSpriteCanvas) {
-    alert("先にマイクラ用アートを作成してください。");
+  const work = getMinecraftAddonTargetWork();
+  const isSolidPreview = resolveMinecraftAddonStyle(work) === "voxel";
+  if (isSolidPreview ? !currentMinecraftSolidModel : !currentMinecraftSpriteCanvas) {
+    alert(isSolidPreview ? "立体ができるまで、少しお待ちください。" : "先にマイクラ用アートを作成してください。");
     return;
   }
   try {
-    const work = currentMinecraftPreviewTarget
-      ? localWorks.find(w => w.id === currentMinecraftPreviewTarget.workId)
-      : null;
-    const fileName = sanitizeMinecraftDownloadName(work?.title || "kodomo_frame_art") + `_${currentMinecraftSpriteCanvas.width}x${currentMinecraftSpriteCanvas.height}.png`;
+    const imageCanvas = isSolidPreview ? getMinecraftSolidSnapshot(currentMinecraftSolidModel, 1024, currentMinecraftSolidView) : currentMinecraftSpriteCanvas;
+    const fileName = sanitizeMinecraftDownloadName(work?.title || "kodomo_frame_art") + `_${imageCanvas.width}x${imageCanvas.height}.png`;
 
-    const blob = await new Promise((resolve, reject) => {
-      currentMinecraftSpriteCanvas.toBlob(blobResult => {
-        if (blobResult) resolve(blobResult);
-        else reject(new Error("canvas_to_blob_failed"));
-      }, "image/png");
-    });
+    const blob = await canvasToPngBlob(imageCanvas);
 
     const file = new File([blob], fileName, { type: "image/png" });
 
@@ -8707,19 +8491,6 @@ window.downloadMinecraftSpritePng = async function(event) {
     trackEvent("minecraft_frame_png_download_error", { message: err.message || "unknown" });
   }
 };
-
-function getMinecraftSpriteBlob() {
-  return new Promise((resolve, reject) => {
-    if (!currentMinecraftSpriteCanvas) {
-      reject(new Error("no_sprite_canvas"));
-      return;
-    }
-    currentMinecraftSpriteCanvas.toBlob(blobResult => {
-      if (blobResult) resolve(blobResult);
-      else reject(new Error("canvas_to_blob_failed"));
-    }, "image/png");
-  });
-}
 
 function getMinecraftAddonTargetWork() {
   return currentMinecraftPreviewTarget
@@ -9113,189 +8884,7 @@ function buildMinecraftEntityGeometry(geometryId, spriteCanvas = currentMinecraf
   };
 }
 
-function buildMinecraftSolidExhibitGeometry(geometryId, textureSize = currentMinecraftResolvedTextureSize || 128) {
-  const atlasSize = textureSize * 2;
-  const artUv = { uv: [0, 0], uv_size: [textureSize, textureSize] };
-  const woodTile = Math.max(16, Math.round(textureSize * 0.25));
-  const woodUv = { uv: [textureSize, 0], uv_size: [woodTile, woodTile] };
-  const backUv = { uv: [textureSize, woodTile], uv_size: [textureSize, textureSize] };
-  return {
-    format_version: "1.12.0",
-    "minecraft:geometry": [
-      {
-        description: {
-          identifier: geometryId,
-          texture_width: atlasSize,
-          texture_height: atlasSize,
-          visible_bounds_width: 2,
-          visible_bounds_height: 2,
-          visible_bounds_offset: [0, 0.5, 0]
-        },
-        bones: [
-          {
-            name: "solid_exhibit_entity",
-            pivot: [0, 0, 0],
-            cubes: [
-              {
-                // v224: より展示台らしく、薄くて落ち着いた台座にする。
-                origin: [-6, 0, -5],
-                size: [12, 1, 10],
-                uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-              },
-              {
-                // 正面の作品パネル。前より少し大きく見せて、主役が目立つようにする。
-                origin: [-6, 1, -4.75],
-                size: [12, 12, 1],
-                uv: { north: artUv, south: backUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-              },
-              {
-                // 背面左支柱
-                origin: [-5, 1, 2.5],
-                size: [1, 9, 1],
-                uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-              },
-              {
-                // 背面右支柱
-                origin: [4, 1, 2.5],
-                size: [1, 9, 1],
-                uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-              },
-              {
-                // 上部の横木で、展示台らしいまとまりを出す。
-                origin: [-5, 10, 2.5],
-                size: [10, 1, 1],
-                uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-              },
-              {
-                // 後ろの薄い支え。
-                origin: [-3, 2, 3.25],
-                size: [6, 6, 1],
-                uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  };
-}
-
-function buildMinecraftVoxelExhibitGeometryLegacy(geometryId, spriteCanvas, textureInfoOrSize = currentMinecraftResolvedTextureSize || 128) {
-  const textureInfo = (textureInfoOrSize && typeof textureInfoOrSize === "object") ? textureInfoOrSize : null;
-  const textureSize = textureInfo?.frontSize || Number(textureInfoOrSize) || currentMinecraftResolvedTextureSize || 128;
-  const textureWidth = textureInfo?.textureWidth || textureSize;
-  const textureHeight = textureInfo?.textureHeight || textureSize;
-  const sideUv = textureInfo?.sideUv || null;
-  const topUv = textureInfo?.topUv || null;
-  const sampleSize = [16, 24, 32].includes(Number(currentMinecraftVoxelGridSize)) ? Number(currentMinecraftVoxelGridSize) : 24;
-  const sampleCanvas = document.createElement("canvas");
-  sampleCanvas.width = sampleSize;
-  sampleCanvas.height = sampleSize;
-  const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
-  sampleCtx.imageSmoothingEnabled = true;
-  sampleCtx.drawImage(spriteCanvas, 0, 0, sampleSize, sampleSize);
-  const data = sampleCtx.getImageData(0, 0, sampleSize, sampleSize).data;
-  const silhouetteMask = buildMinecraftVoxelSilhouetteMask(data, sampleSize);
-  const tallMeta = getMinecraftVoxelTallShapeMeta(silhouetteMask, sampleSize);
-  const cubes = [];
-  const displaySizeMeta = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize);
-  const displayScale = displaySizeMeta.geometryScale || 1;
-  const cubeStep = (12 * displayScale) / sampleSize;
-  const cubeStepX = cubeStep * (tallMeta.xScale || 1);
-  const halfWidth = 6 * displayScale;
-  const baseY = 1.25;
-  const faceZ = -4.2 * displayScale;
-  const reliefMeta = getMinecraftVoxelReliefMeta(currentMinecraftVoxelReliefMode);
-  const makeUv = (x, y) => {
-    const uvX = Math.max(0, Math.min(textureSize - 1, Math.floor((x + 0.5) / sampleSize * textureSize)));
-    const uvY = Math.max(0, Math.min(textureSize - 1, Math.floor((y + 0.5) / sampleSize * textureSize)));
-    return { uv: [uvX, uvY], uv_size: [1, 1] };
-  };
-
-  const woodUv = { uv: [0, 0], uv_size: [1, 1] };
-
-  // v224: サイズ切替対応の台座付きボクセルレリーフにする。
-  cubes.push({
-    origin: [Number((-7 * displayScale).toFixed(3)), 0, Number((-5.2 * displayScale).toFixed(3))],
-    size: [Number((14 * displayScale).toFixed(3)), 1, Number((3.2 * displayScale).toFixed(3))],
-    uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-  });
-  cubes.push({
-    origin: [Number((-halfWidth - 0.6 * displayScale).toFixed(3)), 1, Number((-4.8 * displayScale).toFixed(3))],
-    size: [Number((0.45 * displayScale).toFixed(3)), Number((12.2 * displayScale).toFixed(3)), Number((0.65 * displayScale).toFixed(3))],
-    uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-  });
-  cubes.push({
-    origin: [Number((halfWidth + 0.15 * displayScale).toFixed(3)), 1, Number((-4.8 * displayScale).toFixed(3))],
-    size: [Number((0.45 * displayScale).toFixed(3)), Number((12.2 * displayScale).toFixed(3)), Number((0.65 * displayScale).toFixed(3))],
-    uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-  });
-  cubes.push({
-    origin: [Number((-6.05 * displayScale).toFixed(3)), 1.15, Number((-5.05 * displayScale).toFixed(3))],
-    size: [Number((12.1 * displayScale).toFixed(3)), Number((11.85 * displayScale).toFixed(3)), Number((0.25 * displayScale).toFixed(3))],
-    uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-  });
-  if (tallMeta.active) {
-    // v258: 縦長作品は安定した展示に見えるよう、背面の支えと台座を少し強める。
-    cubes.push({
-      origin: [Number((-3.2 * displayScale).toFixed(3)), 0.9, Number((-5.35 * displayScale).toFixed(3))],
-      size: [Number((6.4 * displayScale).toFixed(3)), 1.05, Number((0.9 * displayScale).toFixed(3))],
-      uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-    });
-    cubes.push({
-      origin: [Number((-2.35 * displayScale).toFixed(3)), 1.2, Number((-5.25 * displayScale).toFixed(3))],
-      size: [Number((4.7 * displayScale).toFixed(3)), Number((2.6 * displayScale).toFixed(3)), Number((0.35 * displayScale).toFixed(3))],
-      uv: { north: woodUv, south: woodUv, east: woodUv, west: woodUv, up: woodUv, down: woodUv }
-    });
-  }
-
-  for (let y = 0; y < sampleSize; y++) {
-    for (let x = 0; x < sampleSize; x++) {
-      const idx = (y * sampleSize + x) * 4;
-      if (!silhouetteMask[y * sampleSize + x]) continue;
-      const reliefHeight = getMinecraftVoxelPixelRelief(data, sampleSize, x, y, reliefMeta);
-      const depth = getMinecraftVoxelFrontVisibilityDepth(getMinecraftVoxelGeometryDepth(reliefHeight, cubeStep, reliefMeta));
-      const originX = (x + 0.5 - sampleSize / 2) * cubeStepX - cubeStepX / 2;
-      const originY = baseY + (sampleSize - 1 - y) * cubeStep;
-      const originZ = faceZ - depth;
-      const uv = makeUv(x, y);
-      const sideFaceUv = sideUv || uv;
-      const topFaceUv = topUv || uv;
-      cubes.push({
-        origin: [Number(originX.toFixed(3)), Number(originY.toFixed(3)), Number(originZ.toFixed(3))],
-        size: [Number(cubeStepX.toFixed(3)), Number(cubeStep.toFixed(3)), Number(depth.toFixed(3))],
-        uv: { north: uv, south: uv, east: sideFaceUv, west: sideFaceUv, up: topFaceUv, down: sideFaceUv }
-      });
-    }
-  }
-
-  return {
-    format_version: "1.12.0",
-    "minecraft:geometry": [
-      {
-        description: {
-          identifier: geometryId,
-          texture_width: textureWidth,
-          texture_height: textureHeight,
-          visible_bounds_width: Number((2 * displayScale).toFixed(3)),
-          visible_bounds_height: Number((2 * displayScale).toFixed(3)),
-          visible_bounds_offset: [0, 0.65, 0]
-        },
-        bones: [
-          {
-            name: "voxel_exhibit_entity",
-            pivot: [0, 0, 0],
-            cubes
-          }
-        ]
-      }
-    ]
-  };
-}
-
-
-
-function buildMinecraftSolidBehaviorEntity(entityId, displayName) {
+function buildMinecraftSolidBehaviorEntity(entityId, blocks) {
   return {
     format_version: "1.20.50",
     "minecraft:entity": {
@@ -9309,7 +8898,11 @@ function buildMinecraftSolidBehaviorEntity(entityId, displayName) {
         "minecraft:type_family": { family: ["kodomo_solid_exhibit"] },
         "minecraft:nameable": { always_show: false, allow_name_tag_renaming: false },
         "minecraft:health": { value: 1, max: 1 },
-        "minecraft:collision_box": { width: 0.9, height: 0.95 },
+        // タップや長押しで選びやすいよう、作品の大きさに合わせる。
+        "minecraft:collision_box": {
+          width: Math.max(0.6, Number(Math.max(blocks.width, blocks.depth).toFixed(3))),
+          height: Math.max(0.6, Number(blocks.height.toFixed(3)))
+        },
         "minecraft:physics": { has_collision: false, has_gravity: false },
         "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: false }
       }
@@ -9729,7 +9322,35 @@ function getSnappedYaw(source) {
   } catch (e) { return 0; }
 }
 
-function placeExhibitNow(event) {
+function getHitHeight(event) {
+  try {
+    const y = Number(event.faceLocation?.y);
+    return y >= 0 && y <= 1 ? y : null;
+  } catch (e) { return null; }
+}
+
+function getBlockState(block, name) {
+  try { return block.permutation?.getState(name); } catch (e) { return undefined; }
+}
+
+// 雪・じゅうたん・ハーフブロックなど、背の低いブロックの上でも浮かないように、見えている上面の高さを返す。
+function getSurfaceHeight(block, hitHeight) {
+  const type = String(block.typeId || "").replace("minecraft:", "");
+  if (type === "snow_layer") {
+    const layers = Number(getBlockState(block, "height"));
+    if (layers >= 0 && layers <= 7) return (layers + 1) / 8;
+  }
+  if (type.endsWith("carpet")) return 1 / 16;
+  if (/^(short_grass|tallgrass|tall_grass|fern|large_fern|deadbush|leaf_litter)$/.test(type)) return 0;
+  if (type.endsWith("_slab") && !type.includes("double")) {
+    const half = getBlockState(block, "minecraft:vertical_half");
+    if (half === "bottom") return 0.5;
+    if (half === "top") return 1;
+  }
+  return hitHeight ?? 1;
+}
+
+function placeExhibitNow(event, hitHeight = getHitHeight(event)) {
   const source = event.source;
   const block = event.block;
   if (!source || !block || !isExhibitItem(event)) return;
@@ -9744,13 +9365,19 @@ function placeExhibitNow(event) {
   const loc = block.location;
   const dimension = block.dimension || source.dimension;
   if (!dimension) return;
-  const spawn = { x: loc.x + 0.5, y: loc.y + 1, z: loc.z + 0.5 };
-  const yaw = getSnappedYaw(source);
+  const spawn = { x: loc.x + 0.5, y: loc.y + getSurfaceHeight(block, hitHeight), z: loc.z + 0.5 };
+  // 作品の正面を、置いた人のほうへ向ける。
+  const yaw = getSnappedYaw(source) > 0 ? getSnappedYaw(source) - 180 : getSnappedYaw(source) + 180;
 
   try {
     const exhibit = dimension.spawnEntity(EXHIBIT_ENTITY_ID, spawn);
     try { exhibit.teleport(spawn, { dimension, rotation: { x: 0, y: yaw } }); }
-    catch (teleportError) { try { exhibit.setRotation({ x: 0, y: yaw }); } catch (rotationError) {} }
+    catch (teleportError) {}
+    try { exhibit.setRotation({ x: 0, y: yaw }); } catch (rotationError) {}
+    // クライアント同期の遅れ対策として、次tickでも同じ姿勢を再適用する。
+    system.run(() => {
+      try { exhibit.teleport(exhibit.location, { dimension, rotation: { x: 0, y: yaw } }); } catch (lateError) {}
+    });
     consumeOneItem(source);
     try { source.runCommandAsync("playsound random.pop @s"); } catch (e) {}
   } catch (e) {
@@ -9760,8 +9387,9 @@ function placeExhibitNow(event) {
 
 function placeExhibitBefore(event) {
   if (!event || !isExhibitItem(event)) return;
+  const hitHeight = getHitHeight(event);
   try { event.cancel = true; } catch (e) {}
-  system.run(() => placeExhibitNow(event));
+  system.run(() => placeExhibitNow(event, hitHeight));
 }
 
 function placeExhibitAfter(event) {
@@ -9803,21 +9431,11 @@ function stripMinecraftItemVersionLabel(name) {
     .trim();
 }
 
-function buildMinecraftItemDisplayName(title, addonStyle, wallMeta, mobGridMeta = null, mobDisplayMeta = null, mobTemplateMeta = null) {
+function buildMinecraftItemDisplayName(title, addonStyle, wallMeta) {
   const baseTitle = stripMinecraftItemVersionLabel(title || "コドモMinecraftアート").slice(0, 18) || "コドモMinecraftアート";
-  let itemName = "";
-  if (addonStyle === "voxel") {
-    const gridLabel = mobGridMeta?.label || `${currentMinecraftVoxelGridSize}×${currentMinecraftVoxelGridSize}`;
-    const displayLabel = mobDisplayMeta?.label || getMinecraftVoxelDisplaySizeMeta().label;
-    const templateLabel = mobTemplateMeta?.label || "";
-    itemName = [baseTitle, "モブ", gridLabel, displayLabel, templateLabel].filter(Boolean).join(" ");
-  } else if (addonStyle === "solid") {
-    itemName = [baseTitle, "立体"].join(" ");
-  } else {
-    const sizeLabel = wallMeta?.key ? wallMeta.key.replace("x", "×") : "1×1";
-    itemName = [baseTitle, "壁画", sizeLabel].join(" ");
-  }
-  return stripMinecraftItemVersionLabel(itemName).slice(0, 40);
+  if (addonStyle === "voxel") return `${baseTitle} 立体 ${getMinecraftVoxelDisplaySizeMeta().label}`;
+  const sizeLabel = wallMeta?.key ? wallMeta.key.replace("x", "×") : "1×1";
+  return stripMinecraftItemVersionLabel([baseTitle, "壁画", sizeLabel].join(" ")).slice(0, 40);
 }
 
 function buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName) {
@@ -9834,8 +9452,7 @@ function buildMinecraftLang(blockId, displayName) {
 
 function showMinecraftInstallGuideAfterExport(displayName, exportStyle = "wall", deliveryMode = "shared") {
   const name = displayName ? `「${displayName}」` : "この作品";
-  const isSolidExhibit = exportStyle === "solid" || exportStyle === "voxel";
-  const placeHint = isSolidExhibit
+  const placeHint = exportStyle === "voxel"
     ? "作品アイテムを持って、床や棚の上をタップします。"
     : "作品アイテムを持って、壁の側面をタップします。";
 
@@ -10065,13 +9682,13 @@ async function buildMinecraftBundleAddon(currentWork) {
   }));
 
   const seed = [
-    "app:v325", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
+    "app:v326", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
     currentMinecraftPencilMode, JSON.stringify(currentMinecraftPencilOptions), ...parts.map(part => part.seed).sort()
   ].join("|");
   const version = buildMinecraftAddonVersion("wall", seed);
   const uuid = name => buildMinecraftStableUuid(`kodomo:${seed}:${name}`);
   const packId = buildMinecraftStableHash(seed);
-  const packName = `コドモカプセル 壁画 ${parts.length}作品 v325`;
+  const packName = `コドモカプセル 壁画 ${parts.length}作品 v326`;
   const description = `コドモカプセルで作成した、${parts.length}作品入りのMinecraft用の壁画パックです。`;
   const json = value => JSON.stringify(value, null, 2);
 
@@ -10111,10 +9728,15 @@ async function buildMinecraftBundleAddon(currentWork) {
   return { blob, count: parts.length };
 }
 
-window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, forceDownload = false, shareOnly = false) {
+window.downloadMinecraftAddon = async function(event, forceDownload = false, shareOnly = false) {
   if (event) event.stopPropagation();
   if (!requireMinecraftAddonPremium()) return;
-  if (!currentMinecraftSpriteCanvas) {
+  const solidModel = resolveMinecraftAddonStyle(getMinecraftAddonTargetWork()) === "voxel" ? currentMinecraftSolidModel : null;
+  if (!solidModel && resolveMinecraftAddonStyle(getMinecraftAddonTargetWork()) === "voxel") {
+    alert("立体ができるまで、少しお待ちください。");
+    return;
+  }
+  if (!solidModel && !currentMinecraftSpriteCanvas) {
     alert("先にマイクラ用アートを作成してください。");
     return;
   }
@@ -10141,7 +9763,7 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     const title = work?.title || "kodomo_frame_art";
     const safeName = sanitizeMinecraftDownloadName(title || "kodomo_frame_art").toLowerCase();
     const baseBlockSlug = safeName.replace(/[^a-z0-9_]/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "frame_art";
-    const resolvedAddonStyle = MINECRAFT_MOB_BETA_PUBLIC_ENABLED ? (forcedAddonStyle || resolveMinecraftAddonStyle(work)) : "wall";
+    const resolvedAddonStyle = solidModel ? "voxel" : "wall";
     if (resolvedAddonStyle === "wall" && getMinecraftBundleCount() > 1) {
       const bundle = await buildMinecraftBundleAddon(work);
       const bundleDeliveryMode = await shareOrDownloadMinecraftAddon(bundle.blob, buildUniqueMinecraftAddonFileName(work, `${bundle.count}_works`), work?.id || "", forceDownload, shareOnly);
@@ -10151,25 +9773,22 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     }
     const addonOptionSeed = buildMinecraftAddonOptionSeed(resolvedAddonStyle);
     const blockSlug = buildMinecraftAddonStableSlug(baseBlockSlug, work, resolvedAddonStyle, addonOptionSeed);
-    const isSolidExhibit = resolvedAddonStyle === "solid" || resolvedAddonStyle === "voxel";
     const isVoxelExhibit = resolvedAddonStyle === "voxel";
     const addonVersion = buildMinecraftAddonVersion(resolvedAddonStyle, addonOptionSeed);
-    const voxelTextureInfo = isVoxelExhibit ? await buildMinecraftVoxelTextureInfo(work, currentMinecraftSpriteCanvas) : null;
-    currentMinecraftVoxelTextureInfo = voxelTextureInfo;
-    const mobTemplateMeta = isVoxelExhibit ? getMinecraftMobTemplate(voxelTextureInfo) : null;
     const wallSizeMeta = getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection);
+    const solidSizeLabel = getMinecraftVoxelDisplaySizeMeta().label;
     const addonOptionLabel = isVoxelExhibit
-      ? `${currentMinecraftVoxelGridSize}×${currentMinecraftVoxelGridSize} / ${getMinecraftVoxelDisplaySizeMeta().label} / ${mobTemplateMeta.label}`
+      ? `${getMinecraftVoxelGridMeta().label} / ${solidSizeLabel}`
       : `壁画用 / ${wallSizeMeta.selectionLabel} / ${currentMinecraftSpriteCanvas.width}×${currentMinecraftSpriteCanvas.height}`;
-    const packKindLabel = isVoxelExhibit ? "コドモカプセル 立体作品" : (isSolidExhibit ? "コドモカプセル 立体作品" : "コドモカプセル 壁画用");
-    const packOptionName = isVoxelExhibit ? `${currentMinecraftVoxelGridSize}×${currentMinecraftVoxelGridSize} ${getMinecraftVoxelDisplaySizeMeta().label} ${mobTemplateMeta.label}` : wallSizeMeta.selectionLabel;
-    const packManifestName = `${packKindLabel} ${packOptionName} v325`.replace(/\s+/g, " ").trim().slice(0, 44);
+    const packKindLabel = isVoxelExhibit ? "コドモカプセル 立体作品" : "コドモカプセル 壁画用";
+    const packOptionName = isVoxelExhibit ? solidSizeLabel : wallSizeMeta.selectionLabel;
+    const packManifestName = `${packKindLabel} ${packOptionName} v326`.replace(/\s+/g, " ").trim().slice(0, 44);
     const packDescription = isVoxelExhibit
-      ? `コドモカプセルで作成したMinecraft用の立体作品パック v325 / ${addonOptionLabel} です。`
-      : (isSolidExhibit ? `コドモカプセルで作成したMinecraft用の立体作品パック v325 / ${addonOptionLabel} です。` : `コドモカプセルで作成したMinecraft用の壁画用パック v325 / ${addonOptionLabel} です。`);
+      ? `コドモカプセルで作成したMinecraft用の立体作品パック v326 / ${addonOptionLabel} です。`
+      : `コドモカプセルで作成したMinecraft用の壁画用パック v326 / ${addonOptionLabel} です。`;
     const textureKey = `kodomo_${blockSlug}`;
-    const entitySuffix = isVoxelExhibit ? "voxel_exhibit" : (isSolidExhibit ? "solid_exhibit" : "wall_frame");
-    const itemSuffix = isVoxelExhibit ? "voxel_item" : (isSolidExhibit ? "solid_item" : "frame_item");
+    const entitySuffix = isVoxelExhibit ? "voxel_exhibit" : "wall_frame";
+    const itemSuffix = isVoxelExhibit ? "voxel_item" : "frame_item";
     const entityId = `kodomo:${blockSlug}_${entitySuffix}`;
     const itemId = `kodomo:${blockSlug}_${itemSuffix}`;
     const entityTextureKey = `${textureKey}_entity`;
@@ -10177,17 +9796,14 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
     const entityGeometryId = `geometry.kodomo_${blockSlug}_${entitySuffix}`;
     const renderControllerId = `controller.render.kodomo_${blockSlug}_${entitySuffix}`;
     const shortId = blockSlug.slice(-8);
-    // v224: 立体作品はサイズ違いの3パターンに対応。
     const displayNameBase = String(title || "コドモMinecraftアート").slice(0, 22);
-    const voxelGridMeta = getMinecraftVoxelGridMeta(currentMinecraftVoxelGridSize);
-    const voxelDisplaySizeMeta = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize);
-    const voxelDisplayLabelShort = isVoxelExhibit ? `${voxelDisplaySizeMeta.label}${mobTemplateMeta.label}` : "";
-    const displayName = `${displayNameBase} ${isVoxelExhibit ? `立体${currentMinecraftVoxelGridSize} ${voxelDisplayLabelShort}` : (isSolidExhibit ? "立体" : `壁画${wallSizeMeta.key}`)}`.slice(0, 34);
-    const itemDisplayName = buildMinecraftItemDisplayName(title, resolvedAddonStyle, wallSizeMeta, voxelGridMeta, voxelDisplaySizeMeta, mobTemplateMeta);
+    const displayName = `${displayNameBase} ${isVoxelExhibit ? "立体" : `壁画${wallSizeMeta.key}`}`.slice(0, 34);
+    const itemDisplayName = buildMinecraftItemDisplayName(title, resolvedAddonStyle, wallSizeMeta);
     const packTitle = String(title || "作品").slice(0, 18);
-    const spriteBlob = voxelTextureInfo?.blob || await getMinecraftSpriteBlob();
-    const wallArtTextureBlob = await buildMinecraftWallArtTextureBlob(currentMinecraftSpriteCanvas);
-    const frameItemTextureBlob = await buildMinecraftFrameItemTextureBlob(currentMinecraftSpriteCanvas);
+    const entityTextureBlob = isVoxelExhibit ? await canvasToPngBlob(solidModel.atlas) : await buildMinecraftWallArtTextureBlob(currentMinecraftSpriteCanvas);
+    const itemTextureBlob = isVoxelExhibit
+      ? await canvasToPngBlob(getMinecraftSolidSnapshot(solidModel, 128, { yaw: -28, pitch: 16 }))
+      : await buildMinecraftFrameItemTextureBlob(currentMinecraftSpriteCanvas);
 
     const stablePackSeed = `kodomo:${work?.id || title}:${addonOptionSeed}`;
     const rpHeaderUuid = buildMinecraftStableUuid(`${stablePackSeed}:resource:header`);
@@ -10209,15 +9825,15 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
       [],
       addonVersion
     ), null, 2));
-    rp.file("textures/entity/" + entityTextureKey + ".png", isVoxelExhibit ? spriteBlob : wallArtTextureBlob);
-    rp.file("textures/items/" + itemTextureKey + ".png", frameItemTextureBlob);
+    rp.file("textures/entity/" + entityTextureKey + ".png", entityTextureBlob);
+    rp.file("textures/items/" + itemTextureKey + ".png", itemTextureBlob);
     rp.file("textures/item_texture.json", JSON.stringify(buildMinecraftItemTextureJson(itemTextureKey), null, 2));
     rp.file("entity/" + blockSlug + "_" + entitySuffix + ".entity.json", JSON.stringify(buildMinecraftClientEntity(entityId, entityGeometryId, `textures/entity/${entityTextureKey}`, renderControllerId), null, 2));
-    rp.file("models/entity/" + blockSlug + "_" + entitySuffix + ".geo.json", JSON.stringify(isVoxelExhibit ? buildMinecraftVoxelExhibitGeometry(entityGeometryId, currentMinecraftSpriteCanvas, voxelTextureInfo || currentMinecraftResolvedTextureSize) : (isSolidExhibit ? buildMinecraftSolidExhibitGeometry(entityGeometryId, currentMinecraftResolvedTextureSize) : buildMinecraftEntityGeometry(entityGeometryId, currentMinecraftSpriteCanvas)), null, 2));
+    rp.file("models/entity/" + blockSlug + "_" + entitySuffix + ".geo.json", JSON.stringify(isVoxelExhibit ? buildMinecraftVoxelExhibitGeometry(entityGeometryId, solidModel) : buildMinecraftEntityGeometry(entityGeometryId, currentMinecraftSpriteCanvas), null, 2));
     rp.file("render_controllers/" + blockSlug + "_" + entitySuffix + ".render_controllers.json", JSON.stringify(buildMinecraftFrameRenderController(renderControllerId), null, 2));
     rp.file("texts/ja_JP.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     rp.file("texts/en_US.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
-    rp.file("pack_icon.png", frameItemTextureBlob);
+    rp.file("pack_icon.png", itemTextureBlob);
 
     bp.file("manifest.json", JSON.stringify(buildMinecraftBehaviorScriptPackManifest(
       `${packManifestName} BP - ${packTitle}`.slice(0, 64),
@@ -10229,14 +9845,12 @@ window.downloadMinecraftAddon = async function(event, forcedAddonStyle = null, f
       addonVersion,
       addonVersion
     ), null, 2));
-    bp.file("entities/" + blockSlug + "_" + entitySuffix + ".json", JSON.stringify(isSolidExhibit ? buildMinecraftSolidBehaviorEntity(entityId, displayName) : buildMinecraftBehaviorEntity(entityId, displayName), null, 2));
+    bp.file("entities/" + blockSlug + "_" + entitySuffix + ".json", JSON.stringify(isVoxelExhibit ? buildMinecraftSolidBehaviorEntity(entityId, solidModel.geometry.blocks) : buildMinecraftBehaviorEntity(entityId, displayName), null, 2));
     bp.file("items/" + blockSlug + "_" + itemSuffix + ".json", JSON.stringify(buildMinecraftFramePlacerItem(itemId, itemTextureKey, itemDisplayName), null, 2));
-    bp.file("scripts/main.js", isSolidExhibit ? buildMinecraftSolidExhibitPlacementScript(itemId, entityId) : buildMinecraftFramePlacementScript({ [itemId]: entityId }));
+    bp.file("scripts/main.js", isVoxelExhibit ? buildMinecraftSolidExhibitPlacementScript(itemId, entityId) : buildMinecraftFramePlacementScript({ [itemId]: entityId }));
     bp.file("texts/ja_JP.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     bp.file("texts/en_US.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
-    bp.file("pack_icon.png", frameItemTextureBlob);
-
-    // v224: 立体作品は16×16/24×24/32×32から選べる直立レリーフとして出力する。README.txtは含めない。
+    bp.file("pack_icon.png", itemTextureBlob);
 
     const addonBlob = await zip.generateAsync({
       type: "blob",
@@ -10293,327 +9907,6 @@ function loadMinecraftImageForAnalysis(sourceUrl) {
   });
 }
 
-async function loadMinecraftMediaToCanvas(media, size) {
-  const sourceUrl = media?.url || media?.dataUrl || media;
-  if (!sourceUrl || !size) return null;
-  try {
-    const img = await loadMinecraftImageForAnalysis(sourceUrl);
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    const scale = Math.max(size / img.width, size / img.height);
-    const drawW = img.width * scale;
-    const drawH = img.height * scale;
-    ctx.drawImage(img, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
-    return canvas;
-  } catch (err) {
-    console.warn("Minecraft solid view texture load skipped:", err);
-    return null;
-  }
-}
-
-async function getMinecraftAverageColorFromMedia(media) {
-  const sourceUrl = media?.url || media?.dataUrl || media;
-  if (!sourceUrl) return null;
-  try {
-    const img = await loadMinecraftImageForAnalysis(sourceUrl);
-    const sample = document.createElement("canvas");
-    sample.width = 32;
-    sample.height = 32;
-    const ctx = sample.getContext("2d", { willReadFrequently: true });
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(img, 0, 0, 32, 32);
-    const data = ctx.getImageData(0, 0, 32, 32).data;
-    const getPixel = (x, y) => {
-      const idx = (y * 32 + x) * 4;
-      return { r: data[idx], g: data[idx + 1], b: data[idx + 2], a: data[idx + 3] };
-    };
-    const cornerPixels = [getPixel(0, 0), getPixel(31, 0), getPixel(0, 31), getPixel(31, 31)].filter(p => p.a >= 24);
-    const bg = cornerPixels.length ? {
-      r: Math.round(cornerPixels.reduce((sum, p) => sum + p.r, 0) / cornerPixels.length),
-      g: Math.round(cornerPixels.reduce((sum, p) => sum + p.g, 0) / cornerPixels.length),
-      b: Math.round(cornerPixels.reduce((sum, p) => sum + p.b, 0) / cornerPixels.length)
-    } : null;
-    let sumR = 0, sumG = 0, sumB = 0, count = 0;
-    let weightedR = 0, weightedG = 0, weightedB = 0, weightedCount = 0;
-    for (let y = 0; y < 32; y++) {
-      for (let x = 0; x < 32; x++) {
-        const i = (y * 32 + x) * 4;
-        const a = data[i + 3];
-        if (a < 24) continue;
-        const r = data[i], g = data[i + 1], b = data[i + 2];
-        const brightness = (r + g + b) / 3;
-        const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-        const bgDistance = bg ? Math.abs(r - bg.r) + Math.abs(g - bg.g) + Math.abs(b - bg.b) : 999;
-        const centerDistance = Math.hypot(x - 15.5, y - 15.5) / 22;
-        if (brightness > 238 && chroma < 18) continue;
-        if (bg && bgDistance < 54 && brightness > 170) continue;
-        if (bg && bgDistance < 32) continue;
-        sumR += r;
-        sumG += g;
-        sumB += b;
-        count++;
-        const objectWeight = Math.max(0.15, 1 - centerDistance * 0.55)
-          * Math.max(0.35, Math.min(1.8, (bgDistance + chroma * 1.8) / 92));
-        weightedR += r * objectWeight;
-        weightedG += g * objectWeight;
-        weightedB += b * objectWeight;
-        weightedCount += objectWeight;
-      }
-    }
-    if (!count) return null;
-    if (weightedCount > 0) {
-      return {
-        r: Math.round(weightedR / weightedCount),
-        g: Math.round(weightedG / weightedCount),
-        b: Math.round(weightedB / weightedCount)
-      };
-    }
-    return {
-      r: Math.round(sumR / count),
-      g: Math.round(sumG / count),
-      b: Math.round(sumB / count)
-    };
-  } catch (err) {
-    console.warn("Minecraft solid view color analysis skipped:", err);
-    return null;
-  }
-}
-
-function shadeMinecraftColor(color, factor = 1) {
-  if (!color) return { r: 150, g: 120, b: 90 };
-  return {
-    r: clampMinecraftColor(Math.round(color.r * factor)),
-    g: clampMinecraftColor(Math.round(color.g * factor)),
-    b: clampMinecraftColor(Math.round(color.b * factor))
-  };
-}
-
-function mixMinecraftColors(base, sample, sampleWeight = 0.5) {
-  const a = base || { r: 150, g: 120, b: 90 };
-  const b = sample || a;
-  const w = Math.max(0, Math.min(1, sampleWeight));
-  return {
-    r: clampMinecraftColor(Math.round(a.r * (1 - w) + b.r * w)),
-    g: clampMinecraftColor(Math.round(a.g * (1 - w) + b.g * w)),
-    b: clampMinecraftColor(Math.round(a.b * (1 - w) + b.b * w))
-  };
-}
-
-function normalizeMinecraftPseudoFaceColor(sampleColor, fallbackColor, role = "side") {
-  const fallback = fallbackColor || { r: 156, g: 126, b: 92 };
-  const defaultShade = role === "top" ? shadeMinecraftColor(fallback, 1.08) : shadeMinecraftColor(fallback, 0.84);
-  if (!sampleColor) return defaultShade;
-
-  let mixed = mixMinecraftColors(fallback, sampleColor, role === "top" ? 0.32 : 0.26);
-  const brightness = (sampleColor.r + sampleColor.g + sampleColor.b) / 3;
-  const chroma = Math.max(sampleColor.r, sampleColor.g, sampleColor.b) - Math.min(sampleColor.r, sampleColor.g, sampleColor.b);
-  if (brightness > 222 && chroma < 36) {
-    mixed = mixMinecraftColors(fallback, sampleColor, role === "top" ? 0.16 : 0.12);
-  }
-  const mixedBrightness = (mixed.r + mixed.g + mixed.b) / 3;
-  if (role === "side" && mixedBrightness > 196) {
-    mixed = shadeMinecraftColor(mixed, 0.86);
-  } else if (role === "top" && mixedBrightness > 224) {
-    mixed = shadeMinecraftColor(mixed, 0.93);
-  }
-  return mixed;
-}
-
-function isMinecraftLowChromaLightColor(r, g, b) {
-  const brightness = (r + g + b) / 3;
-  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-  return brightness > 216 && chroma < 42;
-}
-
-function getMinecraftVoxelPreviewPalette(data, sampleSize, silhouetteMask, textureInfo = null) {
-  let sumR = 0, sumG = 0, sumB = 0, count = 0;
-  for (let y = 0; y < sampleSize; y++) {
-    for (let x = 0; x < sampleSize; x++) {
-      if (silhouetteMask && !silhouetteMask[y * sampleSize + x]) continue;
-      const idx = (y * sampleSize + x) * 4;
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
-      if (a < 24) continue;
-      if (isMinecraftLowChromaLightColor(r, g, b)) continue;
-      sumR += r; sumG += g; sumB += b; count++;
-    }
-  }
-  if (!count) {
-    for (let y = 0; y < sampleSize; y++) {
-      for (let x = 0; x < sampleSize; x++) {
-        if (silhouetteMask && !silhouetteMask[y * sampleSize + x]) continue;
-        const idx = (y * sampleSize + x) * 4;
-        const a = data[idx + 3];
-        if (a < 24) continue;
-        sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2]; count++;
-      }
-    }
-  }
-  const frontColor = count ? {
-    r: Math.round(sumR / count),
-    g: Math.round(sumG / count),
-    b: Math.round(sumB / count)
-  } : { r: 156, g: 126, b: 92 };
-  return {
-    frontColor,
-    sideColor: textureInfo?.sideColor || normalizeMinecraftPseudoFaceColor(null, frontColor, "side"),
-    topColor: textureInfo?.topColor || normalizeMinecraftPseudoFaceColor(null, frontColor, "top")
-  };
-}
-
-function fillMinecraftAtlasSwatch(ctx, x, y, w, h, color, labelShade = 1) {
-  const base = shadeMinecraftColor(color, labelShade);
-  const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-  grad.addColorStop(0, `rgb(${Math.min(255, base.r + 18)},${Math.min(255, base.g + 18)},${Math.min(255, base.b + 18)})`);
-  grad.addColorStop(1, `rgb(${Math.max(0, base.r - 18)},${Math.max(0, base.g - 18)},${Math.max(0, base.b - 18)})`);
-  ctx.fillStyle = grad;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = "rgba(255,255,255,0.16)";
-  for (let i = 0; i < w; i += Math.max(3, Math.floor(w / 12))) ctx.fillRect(x + i, y, 1, h);
-}
-
-function replaceMinecraftLightMarginWithColor(ctx, rect, color) {
-  try {
-    const image = ctx.getImageData(rect.sx, rect.sy, rect.sw, rect.sh);
-    const data = image.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
-      if (a < 24 || isMinecraftLowChromaLightColor(r, g, b)) {
-        data[i] = color.r;
-        data[i + 1] = color.g;
-        data[i + 2] = color.b;
-        data[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, rect.sx, rect.sy);
-  } catch (err) {}
-}
-
-async function buildMinecraftVoxelTextureInfo(work, frontCanvas) {
-  if (!frontCanvas) return null;
-  const size = frontCanvas.width || currentMinecraftResolvedTextureSize || 128;
-  const atlas = document.createElement("canvas");
-  atlas.width = size * 3;
-  atlas.height = size;
-  const ctx = atlas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, atlas.width, atlas.height);
-  const sourceRegions = getMinecraftMobPhotoCrop(frontCanvas);
-  const atlasRegions = {
-    hat: { sx: 0, sy: 0, sw: size, sh: Math.max(1, Math.round(size * 0.20)) },
-    head: { sx: 0, sy: Math.round(size * 0.20), sw: size, sh: Math.max(1, Math.round(size * 0.32)) },
-    body: { sx: 0, sy: Math.round(size * 0.52), sw: size, sh: Math.max(1, Math.round(size * 0.30)) },
-    arm: { sx: Math.round(size * 0.08), sy: Math.round(size * 0.54), sw: Math.max(1, Math.round(size * 0.84)), sh: Math.max(1, Math.round(size * 0.24)) },
-    leg: { sx: Math.round(size * 0.22), sy: Math.round(size * 0.72), sw: Math.max(1, Math.round(size * 0.56)), sh: Math.max(1, Math.round(size * 0.20)) },
-    base: { sx: 0, sy: Math.round(size * 0.82), sw: size, sh: Math.max(1, size - Math.round(size * 0.82)) }
-  };
-  const sourceRect = (name, fallbackY, fallbackH) => sourceRegions?.[name] || {
-    sx: 0,
-    sy: frontCanvas.height * fallbackY,
-    sw: frontCanvas.width,
-    sh: frontCanvas.height * fallbackH
-  };
-  const partColors = {};
-  const drawRegion = (name, fallbackY, fallbackH, fallbackColor) => {
-    const src = sourceRect(name, fallbackY, fallbackH);
-    const dst = atlasRegions[name];
-    partColors[name] = sampleMinecraftMobRegionColor(frontCanvas, src.sy / frontCanvas.height, (src.sy + src.sh) / frontCanvas.height, fallbackColor);
-    ctx.fillStyle = `rgb(${partColors[name].r},${partColors[name].g},${partColors[name].b})`;
-    ctx.fillRect(dst.sx, dst.sy, dst.sw, dst.sh);
-    ctx.drawImage(frontCanvas, src.sx, src.sy, src.sw, src.sh, dst.sx, dst.sy, dst.sw, dst.sh);
-    replaceMinecraftLightMarginWithColor(ctx, dst, partColors[name]);
-  };
-  drawRegion("body", 0.44, 0.30, { r: 156, g: 126, b: 92 });
-  drawRegion("head", 0.14, 0.30, partColors.body);
-  drawRegion("hat", 0, 0.15, partColors.head);
-  drawRegion("arm", 0.48, 0.26, partColors.body);
-  drawRegion("leg", 0.70, 0.22, partColors.body);
-  drawRegion("base", 0.78, 0.18, { r: 150, g: 112, b: 70 });
-
-  const sideMedia = getMinecraftSolidViewMedia(work, "side");
-  const topMedia = getMinecraftSolidViewMedia(work, "top");
-  const frontColor = await getMinecraftAverageColorFromMedia(getMinecraftSolidViewMedia(work, "front")) || { r: 156, g: 126, b: 92 };
-  const rawSideColor = await getMinecraftAverageColorFromMedia(sideMedia);
-  const rawTopColor = await getMinecraftAverageColorFromMedia(topMedia);
-  const sideColor = normalizeMinecraftPseudoFaceColor(rawSideColor, frontColor, "side");
-  const topColor = normalizeMinecraftPseudoFaceColor(rawTopColor, frontColor, "top");
-  const sideCanvas = sideMedia ? await loadMinecraftMediaToCanvas(sideMedia, size) : null;
-  const topCanvas = topMedia ? await loadMinecraftMediaToCanvas(topMedia, size) : null;
-  const sideSourceRegions = sideCanvas ? getMinecraftMobPhotoCrop(sideCanvas) : null;
-  const topSourceRegions = topCanvas ? getMinecraftMobPhotoCrop(topCanvas) : null;
-  const mobTemplate = estimateMinecraftMobTemplateFromCanvas(frontCanvas, sideCanvas, topCanvas);
-  const sideX = size;
-  const topX = size * 2;
-  const sideRegions = {};
-  const topRegions = {};
-  const partSideUvs = {};
-  const partTopUvs = {};
-  const partBackUvs = {};
-  ["hat", "head", "body", "arm", "leg", "base"].forEach((name) => {
-    const dst = atlasRegions[name];
-    const sideDst = { sx: sideX, sy: dst.sy, sw: dst.sw, sh: dst.sh };
-    const topDst = { sx: topX, sy: dst.sy, sw: dst.sw, sh: dst.sh };
-    const color = partColors[name] || frontColor;
-    fillMinecraftAtlasSwatch(ctx, sideDst.sx, sideDst.sy, sideDst.sw, sideDst.sh, normalizeMinecraftPseudoFaceColor(sideColor, color, "side"), 0.92);
-    const sourceName = (name === "arm") ? "body" : (name === "leg" ? "base" : name);
-    if (sideCanvas && sideSourceRegions?.[sourceName]) {
-      const src = sideSourceRegions[sourceName];
-      ctx.globalAlpha = 0.64;
-      ctx.drawImage(sideCanvas, src.sx, src.sy, src.sw, src.sh, sideDst.sx, sideDst.sy, sideDst.sw, sideDst.sh);
-      ctx.globalAlpha = 1;
-      replaceMinecraftLightMarginWithColor(ctx, sideDst, normalizeMinecraftPseudoFaceColor(sideColor, color, "side"));
-    }
-    fillMinecraftAtlasSwatch(ctx, topDst.sx, topDst.sy, topDst.sw, topDst.sh, normalizeMinecraftPseudoFaceColor(topColor, color, "top"), 1.04);
-    if (topCanvas && topSourceRegions?.[sourceName]) {
-      const src = topSourceRegions[sourceName];
-      ctx.globalAlpha = 0.58;
-      ctx.drawImage(topCanvas, src.sx, src.sy, src.sw, src.sh, topDst.sx, topDst.sy, topDst.sw, topDst.sh);
-      ctx.globalAlpha = 1;
-      replaceMinecraftLightMarginWithColor(ctx, topDst, normalizeMinecraftPseudoFaceColor(topColor, color, "top"));
-    }
-    sideRegions[name] = sideDst;
-    topRegions[name] = topDst;
-    partSideUvs[name] = { uv: [sideDst.sx, sideDst.sy], uv_size: [sideDst.sw, sideDst.sh] };
-    partTopUvs[name] = { uv: [topDst.sx, topDst.sy], uv_size: [topDst.sw, topDst.sh] };
-    partBackUvs[name] = { uv: [sideDst.sx + Math.floor(sideDst.sw / 2), sideDst.sy + Math.floor(sideDst.sh / 2)], uv_size: [1, 1] };
-  });
-
-  const blob = await new Promise(resolve => atlas.toBlob(resolve, "image/png"));
-  return {
-    canvas: atlas,
-    blob,
-    textureWidth: atlas.width,
-    textureHeight: atlas.height,
-    frontSize: size,
-    hasSide: !!sideMedia,
-    hasTop: !!topMedia,
-    frontColor,
-    sideColor,
-    topColor,
-    partColors,
-    mobRegions: atlasRegions,
-    uvRegions: {
-      hat: { uv: [atlasRegions.hat.sx, atlasRegions.hat.sy], uv_size: [atlasRegions.hat.sw, atlasRegions.hat.sh] },
-      head: { uv: [atlasRegions.head.sx, atlasRegions.head.sy], uv_size: [atlasRegions.head.sw, atlasRegions.head.sh] },
-      body: { uv: [atlasRegions.body.sx, atlasRegions.body.sy], uv_size: [atlasRegions.body.sw, atlasRegions.body.sh] },
-      base: { uv: [atlasRegions.base.sx, atlasRegions.base.sy], uv_size: [atlasRegions.base.sw, atlasRegions.base.sh] },
-      arm: { uv: [atlasRegions.arm.sx, atlasRegions.arm.sy], uv_size: [atlasRegions.arm.sw, atlasRegions.arm.sh] },
-      leg: { uv: [atlasRegions.leg.sx, atlasRegions.leg.sy], uv_size: [atlasRegions.leg.sw, atlasRegions.leg.sh] }
-    },
-    topUv: { uv: [topX + Math.floor(size * 0.5), Math.floor(size * 0.25)], uv_size: [1, 1] },
-    sideUv: { uv: [sideX + Math.floor(size * 0.5), Math.floor(size * 0.5)], uv_size: [1, 1] },
-    sideRegions,
-    topRegions,
-    partTopUvs,
-    partSideUvs,
-    partBackUvs,
-    mobTemplate
-  };
-}
-
 function getPreferredMinecraftMediaIndex(work, requestedIndex = 0) {
   const mediaList = Array.isArray(work?.mediaUrls) ? work.mediaUrls : [];
   const normalizedRequested = Number.isFinite(Number(requestedIndex)) ? Number(requestedIndex) : 0;
@@ -10668,8 +9961,8 @@ function updateMinecraftSourcePhotoNote(work, requestedIndex, actualIndex) {
   if (usageEl) usageEl.classList.remove("hidden");
 
   const viewHint = hasPseudo3d
-    ? ` 横/上写真も${hasSide && hasTop ? "側面と上面" : (hasSide ? "側面" : "上面")}の色に少し反映します。`
-    : " 正面写真のみで作成します。横・上ラベルを付けると、より立体っぽくできます。";
+    ? ` 「立体で置く」では、${hasSide && hasTop ? "横と上" : (hasSide ? "横" : "上")}の写真も形と色に使います。`
+    : " 横や上の写真もあると、「立体で置く」の形がより本物に近づきます。";
   if (noteEl) {
     if (actualView === "front") {
       noteEl.textContent = (actualIndex === requestedIndex
@@ -10684,8 +9977,8 @@ function updateMinecraftSourcePhotoNote(work, requestedIndex, actualIndex) {
   if (pseudoTitleEl) pseudoTitleEl.textContent = hasPseudo3d ? "立体作品用写真を使用中" : "正面写真のみで作成中";
   if (pseudoTextEl) {
     pseudoTextEl.textContent = hasPseudo3d
-      ? `正面写真を前面に使い、${hasSide && hasTop ? "横写真と上写真" : (hasSide ? "横写真" : "上写真")}の色味を側面・上面に少し反映します。`
-      : "正面写真だけでも作れます。あとから横・上ラベルの写真を追加すると、立体作品の雰囲気が増します。";
+      ? `${hasSide && hasTop ? "横と上" : (hasSide ? "横" : "上")}の写真を、立体の形と色に使います。`
+      : "正面の写真だけでも作れます。横や上の写真を足すと、形がより本物に近づきます。";
   }
 }
 
@@ -10710,7 +10003,11 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   currentMinecraftPreviewTarget = { workId, mediaIndex: preferredMediaIndex, requestedMediaIndex, sourceUrl };
   resetMinecraftBundleSelection();
   currentMinecraftSpriteCanvas = null;
-  currentMinecraftVoxelTextureInfo = null;
+  currentMinecraftSolidModel = null;
+  currentMinecraftSolidSideFlipped = false;
+  currentMinecraftSolidView = { yaw: -28, pitch: 16 };
+  minecraftSolidArtCache = new Map();
+  bindMinecraftSolidPreviewControls();
   const titleEl = document.getElementById("minecraftPreviewTitle");
   const outputAutoBtn = document.getElementById("minecraftOutputAutoBtn");
   const outputMinecraftBtn = document.getElementById("minecraftOutputMinecraftBtn");
@@ -10729,13 +10026,11 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   const voxel32Btn = document.getElementById("minecraftVoxel32Btn");
   const voxelReliefStandardBtn = document.getElementById("minecraftVoxelReliefStandardBtn");
   const voxelReliefClearBtn = document.getElementById("minecraftVoxelReliefClearBtn");
+  const solidSideFlipBtn = document.getElementById("minecraftSolidSideFlipBtn");
   const voxelReliefRealBtn = document.getElementById("minecraftVoxelReliefRealBtn");
   const voxelDisplayStandardBtn = document.getElementById("minecraftVoxelDisplayStandardBtn");
   const voxelDisplayLargeBtn = document.getElementById("minecraftVoxelDisplayLargeBtn");
   const voxelDisplayHugeBtn = document.getElementById("minecraftVoxelDisplayHugeBtn");
-  const voxelBgCutSoftBtn = document.getElementById("minecraftVoxelBgCutSoftBtn");
-  const voxelBgCutNormalBtn = document.getElementById("minecraftVoxelBgCutNormalBtn");
-  const voxelBgCutStrongBtn = document.getElementById("minecraftVoxelBgCutStrongBtn");
   const wallSizeAutoBtn = document.getElementById("minecraftWallSizeAutoBtn");
   const wallSize1x1Btn = document.getElementById("minecraftWallSize1x1Btn");
   const wallSize1x2Btn = document.getElementById("minecraftWallSize1x2Btn");
@@ -10787,12 +10082,10 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   if (voxelReliefStandardBtn) voxelReliefStandardBtn.onclick = function() { setMinecraftVoxelReliefMode("standard"); };
   if (voxelReliefClearBtn) voxelReliefClearBtn.onclick = function() { setMinecraftVoxelReliefMode("clear"); };
   if (voxelReliefRealBtn) voxelReliefRealBtn.onclick = function() { setMinecraftVoxelReliefMode("real"); };
+  if (solidSideFlipBtn) solidSideFlipBtn.onclick = setMinecraftSolidSideFlipped;
   if (voxelDisplayStandardBtn) voxelDisplayStandardBtn.onclick = function() { setMinecraftVoxelDisplaySize("standard"); };
   if (voxelDisplayLargeBtn) voxelDisplayLargeBtn.onclick = function() { setMinecraftVoxelDisplaySize("large"); };
   if (voxelDisplayHugeBtn) voxelDisplayHugeBtn.onclick = function() { setMinecraftVoxelDisplaySize("huge"); };
-  if (voxelBgCutSoftBtn) voxelBgCutSoftBtn.onclick = function() { setMinecraftVoxelBackgroundCutMode("soft"); };
-  if (voxelBgCutNormalBtn) voxelBgCutNormalBtn.onclick = function() { setMinecraftVoxelBackgroundCutMode("normal"); };
-  if (voxelBgCutStrongBtn) voxelBgCutStrongBtn.onclick = function() { setMinecraftVoxelBackgroundCutMode("strong"); };
   if (wallSizeAutoBtn) wallSizeAutoBtn.onclick = function() { setMinecraftWallSizeSelection("auto"); };
   if (wallSize1x1Btn) wallSize1x1Btn.onclick = function() { setMinecraftWallSizeSelection("1x1"); };
   if (wallSize1x2Btn) wallSize1x2Btn.onclick = function() { setMinecraftWallSizeSelection("1x2"); };
@@ -10834,8 +10127,7 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   currentMinecraftTextureSizeSelection = "auto";
   currentMinecraftResolvedTextureSize = 128;
   currentMinecraftVoxelGridSize = 24;
-  currentMinecraftVoxelReliefMode = "real";
-  currentMinecraftVoxelBackgroundCutMode = "normal";
+  currentMinecraftVoxelReliefMode = "clear";
   currentMinecraftVoxelDisplaySize = "large";
   currentMinecraftWallSizeSelection = "auto";
   currentMinecraftWallAutoAspectRatio = 1;
