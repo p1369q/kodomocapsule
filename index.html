@@ -5909,6 +5909,12 @@ window.closeCropperDrawer = function() {
 
 let mediaProcessingCount = 0;
 
+// toISOString() は世界標準時のため、日本では朝9時まで前日になる。端末の時刻で今日の日付を作る。
+function getTodayDateText() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 async function processSelectedFiles(files) {
   if(!files.length) return;
 
@@ -10716,7 +10722,7 @@ window.openDrawer = function(t){
     const initialSearchMenuArea = document.getElementById("searchMenuArea");
 if (initialSearchMenuArea) initialSearchMenuArea.classList.add("collapsed");
 
-document.getElementById("inputDate").value = new Date().toISOString().split("T")[0]; base64MediaArray = [];
+document.getElementById("inputDate").value = getTodayDateText(); base64MediaArray = [];
     setArtworkShapeValue("flat");
     const autoCropToggle = document.getElementById("autoCropToggle"); if(autoCropToggle) autoCropToggle.checked = true;
     if(localCategories.length) {
@@ -10748,7 +10754,7 @@ window.switchPage = function(p){
   else if (p === 'records') { trackEvent("photo_wall_view"); document.getElementById('recordsPage').classList.add('active'); document.getElementById('nav-records').classList.add('active'); renderPhotoWall(); } 
   else if (p === 'trash') { trackEvent("trash_view"); document.getElementById('trashPage').classList.add('active'); renderTrash(); }
 };
-document.getElementById("inputDate").value = new Date().toISOString().split("T")[0];
+document.getElementById("inputDate").value = getTodayDateText();
 </script>
 </body>
 </html>
