@@ -776,7 +776,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
 #minecraftPreviewDrawer.minecraft-solid-mode .minecraft-preview-card .aspect-square{height:min(33dvh,300px);min-height:200px;max-height:none;}
 /* 飾りかたを切り替えても、絵の高さが前の表示のまま残らないようにする。 */
 #minecraftPreviewDrawer .minecraft-preview-card .aspect-square{grid-template-rows:minmax(0,1fr);}
-@media (max-width:640px){#minecraftPreviewDrawer #minecraftVoxelSizePanel .minecraft-mode-chip{flex:1 1 0;min-width:0;}}
+@media (max-width:640px){#minecraftPreviewDrawer #minecraftSolidChoicePanel .minecraft-mode-chip{flex:1 1 calc(33% - 8px);min-width:0;padding:10px 4px;}#minecraftPreviewDrawer #minecraftVoxelSizePanel .minecraft-mode-chip{flex:1 1 0;min-width:0;}}
 #minecraftPreviewDrawer .minecraft-view-chip{flex:1 1 0;min-width:0;padding:0 2px;white-space:nowrap;}
 
 /* v238: 立体作品の置き方を子どもにも分かるように、床置き/壁貼りガイドを追加する。 */
@@ -1141,7 +1141,7 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
           <span class="text-left min-w-0">
             <span class="flex items-center gap-1.5 min-w-0">
               <span class="app-logo-title block sm:text-xl font-extrabold text-[#2b2d42] truncate whitespace-nowrap">コドモカプセル</span>
-              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v331</span>
+              <span id="environmentBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 bg-rose-50 text-rose-700 border border-rose-200">v332</span>
             </span>
             <span class="hidden sm:block text-[10px] text-slate-400 font-medium">家族の成長を、ひとつの場所に。</span>
           </span>
@@ -1818,10 +1818,31 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
       </div>
     </div>
     <div class="minecraft-preview-body p-5 space-y-3 overflow-auto">
+      <div id="minecraftSolidChoicePanel" class="minecraft-solid-only rounded-2xl bg-emerald-50/60 border border-emerald-100 p-3 space-y-3">
+        <div id="minecraftVoxelDisplaySizePanel" class="space-y-2">
+          <div class="text-[11px] font-bold text-slate-500">大きさ</div>
+          <div class="flex flex-wrap gap-2">
+            <button id="minecraftVoxelDisplayStandardBtn" type="button" class="minecraft-mode-chip">小さめ</button>
+            <button id="minecraftVoxelDisplayLargeBtn" type="button" class="minecraft-mode-chip">ふつう</button>
+            <button id="minecraftVoxelDisplayHugeBtn" type="button" class="minecraft-mode-chip">大きめ</button>
+            <button id="minecraftVoxelDisplayGiantBtn" type="button" class="minecraft-mode-chip">とても大きい</button>
+            <button id="minecraftVoxelDisplayMegaBtn" type="button" class="minecraft-mode-chip">巨大</button>
+          </div>
+          <p id="minecraftVoxelDisplaySizeDescription" class="text-[11px] text-slate-500 leading-relaxed"></p>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold text-slate-500">動き</div>
+          <div class="flex flex-wrap gap-2">
+            <button id="minecraftSolidMotionStillBtn" type="button" class="minecraft-mode-chip active">かざる</button>
+            <button id="minecraftSolidMotionWalkBtn" type="button" class="minecraft-mode-chip">歩く・乗れる</button>
+          </div>
+          <p id="minecraftSolidMotionDescription" class="text-[11px] text-slate-500 leading-relaxed"></p>
+        </div>
+      </div>
       <details class="minecraft-adjust-details rounded-2xl bg-slate-50 border border-slate-200 p-2 text-left">
         <summary class="minecraft-adjust-summary cursor-pointer select-none text-sm font-extrabold text-emerald-900 flex items-center gap-3">
           <span class="minecraft-adjust-summary-icon">⚙️</span>
-          <span class="flex-1"><span class="minecraft-wall-only">サイズや額縁を変える</span><span class="minecraft-solid-only">大きさや細かさを変える</span></span>
+          <span class="flex-1"><span class="minecraft-wall-only">サイズや額縁を変える</span><span class="minecraft-solid-only">細かさや厚みを変える</span></span>
           <span class="minecraft-adjust-summary-action">開く</span>
         </summary>
         <div class="mt-3 space-y-3">
@@ -1877,15 +1898,6 @@ input[type="checkbox"],input[type="radio"]{width:auto;padding:0;border:none;bord
             </div>
           </div>
           <div id="minecraftVoxelSizePanel" class="hidden rounded-2xl bg-emerald-50/60 border border-emerald-100 p-3 space-y-3">
-            <div id="minecraftVoxelDisplaySizePanel" class="space-y-2">
-              <div class="text-[11px] font-bold text-slate-500">大きさ</div>
-              <div class="flex flex-wrap gap-2">
-                <button id="minecraftVoxelDisplayStandardBtn" type="button" class="minecraft-mode-chip">小さめ</button>
-                <button id="minecraftVoxelDisplayLargeBtn" type="button" class="minecraft-mode-chip">ふつう</button>
-                <button id="minecraftVoxelDisplayHugeBtn" type="button" class="minecraft-mode-chip">大きめ</button>
-              </div>
-              <p id="minecraftVoxelDisplaySizeDescription" class="text-[11px] text-slate-500 leading-relaxed"></p>
-            </div>
             <div id="minecraftVoxelReliefPanel" class="space-y-2">
               <div class="text-[11px] font-bold text-slate-500">厚み</div>
               <div class="flex flex-wrap gap-2">
@@ -2298,7 +2310,7 @@ function trackEvent(name, params = {}) {
   try {
     if (analytics) {
       logEvent(analytics, name, {
-        app_version: "v331",
+        app_version: "v332",
         is_guest_mode: isGuestMode,
         ...params
       });
@@ -6191,6 +6203,7 @@ let currentMinecraftAddonStyleSelection = "auto";
 let currentMinecraftVoxelGridSize = 24;
 let currentMinecraftVoxelReliefMode = "clear";
 let currentMinecraftVoxelDisplaySize = "large";
+let currentMinecraftSolidWalks = false;
 let currentMinecraftWallSizeSelection = "auto";
 let currentMinecraftWallAutoAspectRatio = 1;
 let currentMinecraftFrameStyleSelection = "simple";
@@ -6292,7 +6305,9 @@ function getMinecraftVoxelDisplaySizeMeta(mode = currentMinecraftVoxelDisplaySiz
   const map = {
     standard: { label: "小さめ", blocks: 1 },
     large: { label: "ふつう", blocks: 1.5 },
-    huge: { label: "大きめ", blocks: 2.5 }
+    huge: { label: "大きめ", blocks: 2.5 },
+    giant: { label: "とても大きい", blocks: 4 },
+    mega: { label: "巨大", blocks: 6 }
   };
   return map[mode] || map.large;
 }
@@ -6327,16 +6342,14 @@ function setMinecraftVoxelReliefMode(mode = "clear") {
 
 function updateMinecraftVoxelDisplaySizeUi(forceVisible = null) {
   const panelEl = document.getElementById("minecraftVoxelDisplaySizePanel");
-  const standardBtn = document.getElementById("minecraftVoxelDisplayStandardBtn");
-  const largeBtn = document.getElementById("minecraftVoxelDisplayLargeBtn");
-  const hugeBtn = document.getElementById("minecraftVoxelDisplayHugeBtn");
   const descEl = document.getElementById("minecraftVoxelDisplaySizeDescription");
   const resolvedStyle = resolveMinecraftAddonStyle(getMinecraftAddonTargetWork());
   const visible = forceVisible === null ? resolvedStyle === "voxel" : !!forceVisible;
   if (panelEl) panelEl.classList.toggle("hidden", !visible);
-  if (standardBtn) standardBtn.classList.toggle("active", currentMinecraftVoxelDisplaySize === "standard");
-  if (largeBtn) largeBtn.classList.toggle("active", currentMinecraftVoxelDisplaySize === "large");
-  if (hugeBtn) hugeBtn.classList.toggle("active", currentMinecraftVoxelDisplaySize === "huge");
+  const buttons = { standard: "Standard", large: "Large", huge: "Huge", giant: "Giant", mega: "Mega" };
+  Object.entries(buttons).forEach(([mode, id]) => {
+    document.getElementById(`minecraftVoxelDisplay${id}Btn`)?.classList.toggle("active", currentMinecraftVoxelDisplaySize === mode);
+  });
   if (descEl) {
     const meta = getMinecraftVoxelDisplaySizeMeta(currentMinecraftVoxelDisplaySize);
     descEl.textContent = `たて・よこの長いほうが、約${meta.blocks}ブロックになります。床の1マスが1ブロックです。`;
@@ -6344,10 +6357,24 @@ function updateMinecraftVoxelDisplaySizeUi(forceVisible = null) {
 }
 
 function setMinecraftVoxelDisplaySize(mode = "large") {
-  currentMinecraftVoxelDisplaySize = ["standard", "large", "huge"].includes(mode) ? mode : "large";
+  currentMinecraftVoxelDisplaySize = ["standard", "large", "huge", "giant", "mega"].includes(mode) ? mode : "large";
   updateMinecraftVoxelDisplaySizeUi();
   updateMinecraftVoxelPreviewMetaUi();
   refreshMinecraftSolidModel();
+}
+
+function updateMinecraftSolidMotionUi() {
+  document.getElementById("minecraftSolidMotionStillBtn")?.classList.toggle("active", !currentMinecraftSolidWalks);
+  document.getElementById("minecraftSolidMotionWalkBtn")?.classList.toggle("active", currentMinecraftSolidWalks);
+  const descEl = document.getElementById("minecraftSolidMotionDescription");
+  if (descEl) descEl.textContent = currentMinecraftSolidWalks
+    ? "動物のように、自分で歩き回ります。何も持たずに「乗る」と、行きたいほうへ動かせます。片づけるときは、しゃがんでたたきます。"
+    : "置いた場所から動きません。";
+}
+
+function setMinecraftSolidWalks(walks) {
+  currentMinecraftSolidWalks = !!walks;
+  updateMinecraftSolidMotionUi();
 }
 
 function updateMinecraftVoxelSizeUi(forceVisible = null) {
@@ -6367,6 +6394,7 @@ function updateMinecraftVoxelSizeUi(forceVisible = null) {
     descEl.textContent = meta.description;
   }
   updateMinecraftVoxelDisplaySizeUi(visible);
+  updateMinecraftSolidMotionUi();
   updateMinecraftVoxelReliefUi();
 }
 
@@ -8204,7 +8232,7 @@ function carveMinecraftSolidVoxels(front, surfaces, mask, side, top, width, heig
   // 足とのすき間が細いことがあるので、4倍の細かさで調べる。
   const fineRuns = readRuns(getMinecraftSolidMask(side.canvas, depth * 4, height * 4), depth * 4);
   const floor = fineRuns.reduce((last, list, y) => list.length ? y : last, 0);
-  const tail = new Uint8Array(depth * height);
+  const tail = new Uint8Array(depth * height), tails = [];
   let tailX = width / 2, tailHalf = 0;
   const endTail = (from, to) => {
     const list = fineRuns.slice(from, to).map(row => row[row.length - 1]);
@@ -8220,6 +8248,7 @@ function carveMinecraftSolidVoxels(front, surfaces, mask, side, top, width, heig
     });
     if (count) tailX = sum / count;
     tailHalf = Math.max(1, wide / 8);
+    tails.push({ x: tailX, half: tailHalf, rows: [Math.floor(from / 4), Math.ceil(to / 4)] });
   };
   let tailFrom = -1;
   for (let y = 0; y <= fineRuns.length; y++) {
@@ -8280,7 +8309,7 @@ function carveMinecraftSolidVoxels(front, surfaces, mask, side, top, width, heig
         if (isBehind && n < second) return;
         if (n > 0 && !isBehind && isOpen) return;
         for (let z = n === 0 && isFlat && usual < to ? Math.max(from, usual) : from; z < to; z++) {
-          if (!isTop(x, z, i) || (tail[y * depth + z] && Math.abs(x + 0.5 - tailX) > tailHalf)) continue;
+          if (tail[y * depth + z] || !isTop(x, z, i)) continue;
           cells[(z * height + y) * width + x] = 1;
         }
       });
@@ -8311,6 +8340,22 @@ function carveMinecraftSolidVoxels(front, surfaces, mask, side, top, width, heig
   });
   const filled = groups.reduce((sum, list) => sum + list.length, 0);
   groups.forEach(list => { if (list.length < filled * 0.005) list.forEach(k => { cells[k] = 0; }); });
+  // しっぽは足と同じ色だと見分けにくいので、体のうしろへ少し出す。体とは別の部品にして、あとで置く。
+  const rods = tails.map(({ x: middle, half, rows: [top, bottom] }) => {
+    const rod = new Uint8Array(cells.length);
+    let first = depth, last = 0, start = bottom, end = top;
+    for (let y = top; y < bottom; y++) for (let z = 0; z < depth; z++) {
+      if (!tail[y * depth + z]) continue;
+      for (let x = Math.max(0, Math.round(middle - half)); x < Math.min(width, Math.round(middle + half)); x++) {
+        const at = (z * height + y) * width + x;
+        rod[at] = cells[at] = 1;
+      }
+      first = Math.min(first, z); last = Math.max(last, z + 1);
+      start = Math.min(start, y); end = Math.max(end, y + 1);
+    }
+    const body = runs.slice(Math.max(0, start - reach), start).reduce((max, list) => list.length ? Math.max(max, list[list.length - 1][1]) : max, last);
+    return { cells: rod, half, top: start, bottom: end, move: body - last + Math.ceil((last - first) * 0.6), lift: Math.min(start, Math.ceil((end - start) * 0.15)), x: middle };
+  }).filter(rod => rod.cells.includes(1));
   const near = new Int16Array(total), far = new Int16Array(total);
   mask.forEach((v, i) => {
     if (!v) return;
@@ -8318,7 +8363,7 @@ function carveMinecraftSolidVoxels(front, surfaces, mask, side, top, width, heig
     for (let z = 0; z < depth; z++) if (cells[z * total + i]) { if (first < 0) first = z; last = z + 1; }
     near[i] = Math.max(0, first); far[i] = Math.max(0, last);
   });
-  return { cells, width, height, depth, near, far, label };
+  return { cells, width, height, depth, near, far, label, rods };
 }
 
 // 立体を小さな四角の集まりにする。near と far は、各マスのいちばん手前と奥。
@@ -8574,7 +8619,7 @@ function buildMinecraftSolidBackPixels(pixels, { width, height, label }, p) {
 
 // 全部の面の絵を1枚にまとめる。正面と背中は写真の並びのまま、横・上・下の面は1枚ずつ並べる。
 function buildMinecraftSolidAtlas(front, sides, top, back, voxels, boxes) {
-  const { cells, width, height, depth, near, far } = voxels;
+  const { cells, width, height, depth, near, far, rods = [] } = voxels;
   const p = Math.max(4, Math.min(12, Math.round(224 / Math.max(width, height)) * 2));
   const q = Math.max(1, Math.min(4, Math.round(112 / Math.max(width, height)))), w = width * p, h = height * p;
   const frontPixels = getCanvasPixels(fillMinecraftSolidColors(front.canvas, w, h));
@@ -8707,7 +8752,12 @@ function buildMinecraftSolidAtlas(front, sides, top, back, voxels, boxes) {
     const u = (px + 0.5) / p - x, v = (py + 0.5) / p - y;
     const isShape = far[i] > near[i];
     put(px, py, frontPixels, from, isShape ? getShade([x, y, near[i]], [0, 0, -1], axisX, axisY, u, v, 0.04) * frontSlopes[i] : 1);
-    put(px, py + h, backPixels, from, isShape ? getShade([x, y, far[i] - 1], [0, 0, 1], axisX, axisY, u, v, 0.04) * backSlopes[i] : 1);
+    // しっぽの両わきに影をつけて、同じ色の足と見分けられるようにする。
+    const shadow = rods.reduce((dark, { x: middle, half, top, bottom, lift }) => {
+      const away = Math.abs(px / p - middle) - Math.round(half);
+      return away > 0 && y >= top - lift && y < bottom ? Math.min(dark, 0.6 + 0.4 * Math.min(1, away / (half * 1.5))) : dark;
+    }, 1);
+    put(px, py + h, backPixels, from, shadow * (isShape ? getShade([x, y, far[i] - 1], [0, 0, 1], axisX, axisY, u, v, 0.04) * backSlopes[i] : 1));
   }
   const mixed = new Float32Array(3);
   patches.forEach(patch => {
@@ -8795,7 +8845,7 @@ function buildMinecraftSolidAtlas(front, sides, top, back, voxels, boxes) {
 function buildMinecraftSolidGeometry(boxes, { width, height, depth }, atlas, p) {
   const cell = getMinecraftVoxelDisplaySizeMeta().blocks * 16 / Math.max(width, height);
   const round = value => Number(value.toFixed(4));
-  const cubes = boxes.map(({ from: [x0, y0, z0], to: [x1, y1, z1], faces, areas, hidden = {} }) => {
+  const cubes = boxes.map(({ from: [x0, y0, z0], to: [x1, y1, z1], faces, areas, hidden = {}, rod }) => {
     const w = (x1 - x0) * p, h = (y1 - y0) * p;
     const uv = name => {
       if (hidden[name]) return { uv: [x0 * p, (height + y0) * p], uv_size: [w, h] };
@@ -8804,19 +8854,27 @@ function buildMinecraftSolidGeometry(boxes, { width, height, depth }, atlas, p) 
       const area = areas[name];
       return name === "east" ? { uv: [area.x + area.w, area.y], uv_size: [-area.w, area.h] } : { uv: [area.x, area.y], uv_size: [area.w, area.h] };
     };
+    // しっぽは、うしろへずらし、上の端を体につくまで伸ばす。
+    const move = rod ? rod.move : 0, lift = rod && y0 === rod.top ? rod.lift : 0;
     return {
-      origin: [(x0 - width / 2) * cell, (height - y1) * cell, (z0 - depth / 2) * cell].map(round),
-      size: [(x1 - x0) * cell, (y1 - y0) * cell, (z1 - z0) * cell].map(round),
+      origin: [(x0 - width / 2) * cell, (height - y1) * cell, (z0 + move - depth / 2) * cell].map(round),
+      size: [(x1 - x0) * cell, (y1 - y0 + lift) * cell, (z1 - z0) * cell].map(round),
       uv: Object.fromEntries(faces.map(name => [name, uv(name)]))
     };
   });
   const blocks = { width: width * cell / 16, height: height * cell / 16, depth: depth * cell / 16 };
+  // マイクラで別々にゆらせるよう、しっぽを体から分けておく。
+  const tails = [...new Set(boxes.map(box => box.rod).filter(Boolean))].map(rod => {
+    const cells = boxes.map((box, i) => box.rod === rod ? i : -1).filter(i => i >= 0);
+    const back = Math.max(...cells.map(i => cubes[i].origin[2] + cubes[i].size[2])), front = Math.min(...cells.map(i => cubes[i].origin[2]));
+    return { pivot: [(rod.x - width / 2) * cell, (height - rod.top) * cell, (front + back) / 2].map(round), cubes: cells.map(i => cubes[i]) };
+  });
   return {
-    cubes, blocks,
+    cubes, blocks, tails,
     description: {
       texture_width: atlas.width,
       texture_height: atlas.height,
-      visible_bounds_width: Math.ceil(Math.hypot(blocks.width, blocks.depth)) + 1,
+      visible_bounds_width: Math.ceil(Math.hypot(blocks.width, blocks.depth)) + 2,
       visible_bounds_height: Math.ceil(blocks.height) + 1,
       visible_bounds_offset: [0, round(blocks.height / 2), 0]
     }
@@ -8828,7 +8886,10 @@ function buildMinecraftVoxelExhibitGeometry(geometryId, model) {
     format_version: "1.12.0",
     "minecraft:geometry": [{
       description: { identifier: geometryId, ...model.geometry.description },
-      bones: [{ name: "solid_work_entity", pivot: [0, 0, 0], cubes: model.geometry.cubes }]
+      bones: [
+        { name: "solid_work_entity", pivot: [0, 0, 0], cubes: model.geometry.cubes.filter(cube => !model.geometry.tails.some(tail => tail.cubes.includes(cube))) },
+        ...model.geometry.tails.map((tail, i) => ({ name: `solid_work_tail${i}`, parent: "solid_work_entity", ...tail }))
+      ]
     }]
   };
 }
@@ -8889,7 +8950,9 @@ async function buildMinecraftSolidModel(work) {
   if (currentMinecraftSolidSideFlipped) [sides.west, sides.east] = [sides.east, sides.west];
   const top = topPhoto && side ? { ...topPhoto, canvas: turnMinecraftSolidTop(front.canvas, side.canvas, topPhoto.canvas) } : topPhoto;
   const voxels = buildMinecraftSolidVoxels(front, side, top, getMinecraftVoxelGridMeta().cells);
-  const boxes = mergeMinecraftSolidVoxels(voxels);
+  const rods = voxels.rods || [];
+  const boxes = mergeMinecraftSolidVoxels({ ...voxels, cells: rods.length ? voxels.cells.map((v, i) => v && !rods.some(rod => rod.cells[i]) ? 1 : 0) : voxels.cells });
+  rods.forEach(rod => boxes.push(...mergeMinecraftSolidVoxels({ ...voxels, cells: rod.cells }).map(box => ({ ...box, rod }))));
   const { atlas, pixelsPerCell } = buildMinecraftSolidAtlas(front, sides, top, back, voxels, boxes);
   return {
     atlas,
@@ -9509,11 +9572,11 @@ function buildMinecraftAddonOptionSeed(addonStyle) {
   const textureSize = Number(currentMinecraftResolvedTextureSize) || 128;
   const options = addonStyle === "voxel"
     ? [
-        `placement:2`, `grid:${currentMinecraftVoxelGridSize}`, `display:${currentMinecraftVoxelDisplaySize}`, `depth:${currentMinecraftVoxelReliefMode}`,
+        `placement:2`, `grid:${currentMinecraftVoxelGridSize}`, `display:${currentMinecraftVoxelDisplaySize}`, `walk:${currentMinecraftSolidWalks}`, `depth:${currentMinecraftVoxelReliefMode}`,
         `flip:${currentMinecraftSolidSideFlipped}`, `photos:${buildMinecraftStableHash(currentMinecraftSolidModel?.photoKey)}`
       ]
     : [`texture:${textureSize}`, `wall:${getMinecraftWallSizeMeta(currentMinecraftWallSizeSelection).key}`, `frame:${currentMinecraftFrameStyleSelection}`];
-  return [`app:v331`, `style:${addonStyle}`, ...options].join("|");
+  return [`app:v332`, `style:${addonStyle}`, ...options].join("|");
 }
 
 function buildMinecraftAddonStableSlug(baseSlug, work, addonStyle, optionSeed = buildMinecraftAddonOptionSeed(addonStyle)) {
@@ -9998,6 +10061,80 @@ function buildMinecraftEntityGeometry(geometryId, spriteCanvas = currentMinecraf
   };
 }
 
+// 乗ったときの高さと前後の位置。まん中より少しうしろで、いちばん高い面にすわる。
+function getMinecraftSolidSeat({ cubes, blocks, tails }) {
+  const z = blocks.depth * 16 * 0.08;
+  const top = cubes.reduce((max, cube) => {
+    const { origin: [x0, y0, z0], size: [w, h, d] } = cube;
+    const isUnder = x0 < 3 && x0 + w > -3 && z0 < z + 3 && z0 + d > z - 3;
+    return isUnder && !tails.some(tail => tail.cubes.includes(cube)) ? Math.max(max, y0 + h) : max;
+  }, 0) || blocks.height * 16;
+  // 形状データは z の小さいほうが前、すわる位置は z の大きいほうが前になる。
+  return [0, Number(Math.max(0, top / 16 - 0.2).toFixed(3)), Number((-z / 16).toFixed(3))];
+}
+
+// 動物のように歩き回り、人が乗って動かせる作品。たたかれても、落ちても、こわれない。
+function buildMinecraftSolidWalkerEntity(entityId, geometry) {
+  const { blocks } = geometry;
+  const clamp = (value, max) => Number(Math.max(0.6, Math.min(max, value)).toFixed(3));
+  return {
+    format_version: "1.20.50",
+    "minecraft:entity": {
+      description: { identifier: entityId, is_spawnable: false, is_summonable: true, is_experimental: false },
+      components: {
+        "minecraft:type_family": { family: ["kodomo_solid_exhibit", "mob"] },
+        "minecraft:nameable": { always_show: false, allow_name_tag_renaming: false },
+        "minecraft:health": { value: 20, max: 20 },
+        "minecraft:damage_sensor": { triggers: [{ cause: "void", deals_damage: true }, { cause: "all", deals_damage: false }] },
+        "minecraft:knockback_resistance": { value: 1 },
+        // 大きな作品でも木や壁に引っかかりにくいよう、当たり判定は見た目より小さめにする。
+        "minecraft:collision_box": { width: clamp(Math.max(blocks.width, blocks.depth) * 0.65, 2.8), height: clamp(blocks.height, 4) },
+        "minecraft:physics": {},
+        "minecraft:pushable": { is_pushable: true, is_pushable_by_piston: true },
+        "minecraft:movement": { value: 0.2 },
+        "minecraft:movement.basic": {},
+        "minecraft:jump.static": {},
+        "minecraft:navigation.walk": { can_path_over_water: false, avoid_water: true, avoid_damage_blocks: true },
+        "minecraft:variable_max_auto_step": { base_value: 1.0625, controlled_value: 1.0625, jump_prevented_value: 0.5625 },
+        "minecraft:is_tamed": {},
+        "minecraft:rideable": {
+          seat_count: 1,
+          family_types: ["player"],
+          interact_text: "action.interact.mount",
+          seats: [{ position: getMinecraftSolidSeat(geometry) }]
+        },
+        "minecraft:input_ground_controlled": {},
+        "minecraft:behavior.float": { priority: 0 },
+        "minecraft:behavior.player_ride_tamed": { priority: 1 },
+        "minecraft:behavior.random_stroll": { priority: 6, speed_multiplier: 0.7, interval: 60 },
+        "minecraft:behavior.look_at_player": { priority: 7, look_distance: 8, probability: 0.02 },
+        "minecraft:behavior.random_look_around": { priority: 8 }
+      }
+    }
+  };
+}
+
+// 歩くと体が左右にゆれ、しっぽはいつもゆっくりゆれる。
+function buildMinecraftSolidWalkAnimation(animationId, { blocks, tails }) {
+  const size = Math.max(blocks.width, blocks.height);
+  const step = `query.modified_distance_moved * ${Number((57 / size).toFixed(2))}`;
+  return {
+    format_version: "1.8.0",
+    animations: {
+      [animationId]: {
+        loop: true,
+        bones: {
+          solid_work_entity: {
+            rotation: [0, 0, `math.sin(${step}) * 4 * math.min(1, query.modified_move_speed)`],
+            position: [0, `math.abs(math.sin(${step})) * ${Number((size * 0.6).toFixed(2))} * math.min(1, query.modified_move_speed)`, 0]
+          },
+          ...Object.fromEntries(tails.map((_, i) => [`solid_work_tail${i}`, { rotation: [0, 0, "math.sin(query.life_time * 150) * 12"] }]))
+        }
+      }
+    }
+  };
+}
+
 function buildMinecraftSolidBehaviorEntity(entityId, blocks) {
   return {
     format_version: "1.20.50",
@@ -10024,7 +10161,7 @@ function buildMinecraftSolidBehaviorEntity(entityId, blocks) {
   };
 }
 
-function buildMinecraftClientEntity(entityId, geometryId, texturePath, renderControllerId) {
+function buildMinecraftClientEntity(entityId, geometryId, texturePath, renderControllerId, animationId = "") {
   return {
     format_version: "1.10.0",
     "minecraft:client_entity": {
@@ -10039,6 +10176,7 @@ function buildMinecraftClientEntity(entityId, geometryId, texturePath, renderCon
         geometry: {
           default: geometryId
         },
+        ...(animationId ? { animations: { walk: animationId }, scripts: { animate: ["walk"] } } : {}),
         render_controllers: [renderControllerId]
       }
     }
@@ -10371,10 +10509,52 @@ try {
 }
 
 
-function buildMinecraftSolidExhibitPlacementScript(itemId, entityId) {
+// 動かない作品は、近くの床をこわそうとしたときに片づける。
+const MINECRAFT_SOLID_STILL_REMOVAL_SCRIPT = `function removeNearestExhibitNearBlock(event) {
+  const block = event.block;
+  const player = event.player || event.source;
+  if (!block) return;
+  const dimension = block.dimension || player?.dimension;
+  if (!dimension) return;
+  const loc = block.location;
+  const center = { x: loc.x + 0.5, y: loc.y + 1, z: loc.z + 0.5 };
+  let exhibits = [];
+  try { exhibits = dimension.getEntities({ type: EXHIBIT_ENTITY_ID, location: center, maxDistance: 1.35 }); }
+  catch (e) { exhibits = []; }
+  if (!exhibits.length) return;
+  try { event.cancel = true; } catch (e) {}
+  system.run(() => {
+    try {
+      exhibits[0].remove();
+      try { player?.runCommandAsync?.("playsound random.pop @s"); } catch (soundError) {}
+    } catch (e) {}
+  });
+}
+
+try { world.beforeEvents.playerBreakBlock.subscribe(removeNearestExhibitNearBlock); } catch (e) {}`;
+
+// 歩く作品は、通りかかっただけで消えないよう、しゃがんでたたいたときだけ片づけて、アイテムを返す。
+const MINECRAFT_SOLID_WALKER_REMOVAL_SCRIPT = `function packUpExhibit(event) {
+  const player = event.damagingEntity;
+  const exhibit = event.hitEntity;
+  if (player?.typeId !== "minecraft:player" || exhibit?.typeId !== EXHIBIT_ENTITY_ID || !player.isSneaking) return;
+  try {
+    exhibit.remove();
+    const gameMode = String(player.getGameMode?.() || "").toLowerCase();
+    if (!gameMode.includes("creative")) {
+      const item = new ItemStack(EXHIBIT_ITEM_ID, 1);
+      const rest = player.getComponent("minecraft:inventory")?.container?.addItem(item);
+      if (rest) player.dimension.spawnItem(rest, player.location);
+    }
+  } catch (e) {}
+}
+
+try { world.afterEvents.entityHitEntity.subscribe(packUpExhibit); } catch (e) {}`;
+
+function buildMinecraftSolidExhibitPlacementScript(itemId, entityId, walks = false) {
   const safeItemId = JSON.stringify(itemId);
   const safeEntityId = JSON.stringify(entityId);
-  return `import { world, system, EquipmentSlot } from "@minecraft/server";
+  return `import { world, system, EquipmentSlot${walks ? ", ItemStack" : ""} } from "@minecraft/server";
 
 const EXHIBIT_ITEM_ID = ${safeItemId};
 const EXHIBIT_ENTITY_ID = ${safeEntityId};
@@ -10511,30 +10691,9 @@ function placeExhibitAfter(event) {
   placeExhibitNow(event);
 }
 
-function removeNearestExhibitNearBlock(event) {
-  const block = event.block;
-  const player = event.player || event.source;
-  if (!block) return;
-  const dimension = block.dimension || player?.dimension;
-  if (!dimension) return;
-  const loc = block.location;
-  const center = { x: loc.x + 0.5, y: loc.y + 1, z: loc.z + 0.5 };
-  let exhibits = [];
-  try { exhibits = dimension.getEntities({ type: EXHIBIT_ENTITY_ID, location: center, maxDistance: 1.35 }); }
-  catch (e) { exhibits = []; }
-  if (!exhibits.length) return;
-  try { event.cancel = true; } catch (e) {}
-  system.run(() => {
-    try {
-      exhibits[0].remove();
-      try { player?.runCommandAsync?.("playsound random.pop @s"); } catch (soundError) {}
-    } catch (e) {}
-  });
-}
-
+${walks ? MINECRAFT_SOLID_WALKER_REMOVAL_SCRIPT : MINECRAFT_SOLID_STILL_REMOVAL_SCRIPT}
 try { world.beforeEvents.itemUseOn.subscribe(placeExhibitBefore); } catch (e) {}
 try { world.afterEvents.itemUseOn.subscribe(placeExhibitAfter); } catch (e) {}
-try { world.beforeEvents.playerBreakBlock.subscribe(removeNearestExhibitNearBlock); } catch (e) {}
 `;
 }
 
@@ -10547,7 +10706,7 @@ function stripMinecraftItemVersionLabel(name) {
 
 function buildMinecraftItemDisplayName(title, addonStyle, wallMeta) {
   const baseTitle = stripMinecraftItemVersionLabel(title || "コドモMinecraftアート").slice(0, 18) || "コドモMinecraftアート";
-  if (addonStyle === "voxel") return `${baseTitle} 立体 ${getMinecraftVoxelDisplaySizeMeta().label}`;
+  if (addonStyle === "voxel") return `${baseTitle} 立体 ${getMinecraftVoxelDisplaySizeMeta().label}${currentMinecraftSolidWalks ? " 歩く" : ""}`;
   const sizeLabel = wallMeta?.key ? wallMeta.key.replace("x", "×") : "1×1";
   return stripMinecraftItemVersionLabel([baseTitle, "壁画", sizeLabel].join(" ")).slice(0, 40);
 }
@@ -10796,13 +10955,13 @@ async function buildMinecraftBundleAddon(currentWork) {
   }));
 
   const seed = [
-    "app:v331", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
+    "app:v332", "bundle", currentMinecraftFrameStyleSelection, currentMinecraftPreviewMode, currentMinecraftArtworkMode,
     currentMinecraftPencilMode, JSON.stringify(currentMinecraftPencilOptions), ...parts.map(part => part.seed).sort()
   ].join("|");
   const version = buildMinecraftAddonVersion("wall", seed);
   const uuid = name => buildMinecraftStableUuid(`kodomo:${seed}:${name}`);
   const packId = buildMinecraftStableHash(seed);
-  const packName = `コドモカプセル 壁画 ${parts.length}作品 v331`;
+  const packName = `コドモカプセル 壁画 ${parts.length}作品 v332`;
   const description = `コドモカプセルで作成した、${parts.length}作品入りのMinecraft用の壁画パックです。`;
   const json = value => JSON.stringify(value, null, 2);
 
@@ -10896,10 +11055,10 @@ window.downloadMinecraftAddon = async function(event, forceDownload = false, sha
       : `壁画用 / ${wallSizeMeta.selectionLabel} / ${currentMinecraftSpriteCanvas.width}×${currentMinecraftSpriteCanvas.height}`;
     const packKindLabel = isVoxelExhibit ? "コドモカプセル 立体作品" : "コドモカプセル 壁画用";
     const packOptionName = isVoxelExhibit ? solidSizeLabel : wallSizeMeta.selectionLabel;
-    const packManifestName = `${packKindLabel} ${packOptionName} v331`.replace(/\s+/g, " ").trim().slice(0, 44);
+    const packManifestName = `${packKindLabel} ${packOptionName} v332`.replace(/\s+/g, " ").trim().slice(0, 44);
     const packDescription = isVoxelExhibit
-      ? `コドモカプセルで作成したMinecraft用の立体作品パック v331 / ${addonOptionLabel} です。`
-      : `コドモカプセルで作成したMinecraft用の壁画用パック v331 / ${addonOptionLabel} です。`;
+      ? `コドモカプセルで作成したMinecraft用の立体作品パック v332 / ${addonOptionLabel} です。`
+      : `コドモカプセルで作成したMinecraft用の壁画用パック v332 / ${addonOptionLabel} です。`;
     const textureKey = `kodomo_${blockSlug}`;
     const entitySuffix = isVoxelExhibit ? "voxel_exhibit" : "wall_frame";
     const itemSuffix = isVoxelExhibit ? "voxel_item" : "frame_item";
@@ -10909,6 +11068,8 @@ window.downloadMinecraftAddon = async function(event, forceDownload = false, sha
     const itemTextureKey = `${textureKey}_item`;
     const entityGeometryId = `geometry.kodomo_${blockSlug}_${entitySuffix}`;
     const renderControllerId = `controller.render.kodomo_${blockSlug}_${entitySuffix}`;
+    const walks = isVoxelExhibit && currentMinecraftSolidWalks;
+    const walkAnimationId = walks ? `animation.kodomo_${blockSlug}.walk` : "";
     const shortId = blockSlug.slice(-8);
     const displayNameBase = String(title || "コドモMinecraftアート").slice(0, 22);
     const displayName = `${displayNameBase} ${isVoxelExhibit ? "立体" : `壁画${wallSizeMeta.key}`}`.slice(0, 34);
@@ -10942,7 +11103,8 @@ window.downloadMinecraftAddon = async function(event, forceDownload = false, sha
     rp.file("textures/entity/" + entityTextureKey + ".png", entityTextureBlob);
     rp.file("textures/items/" + itemTextureKey + ".png", itemTextureBlob);
     rp.file("textures/item_texture.json", JSON.stringify(buildMinecraftItemTextureJson(itemTextureKey), null, 2));
-    rp.file("entity/" + blockSlug + "_" + entitySuffix + ".entity.json", JSON.stringify(buildMinecraftClientEntity(entityId, entityGeometryId, `textures/entity/${entityTextureKey}`, renderControllerId), null, 2));
+    rp.file("entity/" + blockSlug + "_" + entitySuffix + ".entity.json", JSON.stringify(buildMinecraftClientEntity(entityId, entityGeometryId, `textures/entity/${entityTextureKey}`, renderControllerId, walkAnimationId), null, 2));
+    if (walkAnimationId) rp.file("animations/" + blockSlug + ".animation.json", JSON.stringify(buildMinecraftSolidWalkAnimation(walkAnimationId, solidModel.geometry), null, 2));
     rp.file("models/entity/" + blockSlug + "_" + entitySuffix + ".geo.json", JSON.stringify(isVoxelExhibit ? buildMinecraftVoxelExhibitGeometry(entityGeometryId, solidModel) : buildMinecraftEntityGeometry(entityGeometryId, currentMinecraftSpriteCanvas), null, 2));
     rp.file("render_controllers/" + blockSlug + "_" + entitySuffix + ".render_controllers.json", JSON.stringify(buildMinecraftFrameRenderController(renderControllerId), null, 2));
     rp.file("texts/ja_JP.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
@@ -10959,9 +11121,9 @@ window.downloadMinecraftAddon = async function(event, forceDownload = false, sha
       addonVersion,
       addonVersion
     ), null, 2));
-    bp.file("entities/" + blockSlug + "_" + entitySuffix + ".json", JSON.stringify(isVoxelExhibit ? buildMinecraftSolidBehaviorEntity(entityId, solidModel.geometry.blocks) : buildMinecraftBehaviorEntity(entityId, displayName), null, 2));
+    bp.file("entities/" + blockSlug + "_" + entitySuffix + ".json", JSON.stringify(walks ? buildMinecraftSolidWalkerEntity(entityId, solidModel.geometry) : isVoxelExhibit ? buildMinecraftSolidBehaviorEntity(entityId, solidModel.geometry.blocks) : buildMinecraftBehaviorEntity(entityId, displayName), null, 2));
     bp.file("items/" + blockSlug + "_" + itemSuffix + ".json", JSON.stringify(buildMinecraftFramePlacerItem(itemId, itemTextureKey, itemDisplayName), null, 2));
-    bp.file("scripts/main.js", isVoxelExhibit ? buildMinecraftSolidExhibitPlacementScript(itemId, entityId) : buildMinecraftFramePlacementScript({ [itemId]: entityId }));
+    bp.file("scripts/main.js", isVoxelExhibit ? buildMinecraftSolidExhibitPlacementScript(itemId, entityId, walks) : buildMinecraftFramePlacementScript({ [itemId]: entityId }));
     bp.file("texts/ja_JP.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     bp.file("texts/en_US.lang", buildMinecraftEntityLang(entityId, itemId, displayName, itemDisplayName));
     bp.file("pack_icon.png", itemTextureBlob);
@@ -11203,6 +11365,10 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   if (voxelDisplayStandardBtn) voxelDisplayStandardBtn.onclick = function() { setMinecraftVoxelDisplaySize("standard"); };
   if (voxelDisplayLargeBtn) voxelDisplayLargeBtn.onclick = function() { setMinecraftVoxelDisplaySize("large"); };
   if (voxelDisplayHugeBtn) voxelDisplayHugeBtn.onclick = function() { setMinecraftVoxelDisplaySize("huge"); };
+  document.getElementById("minecraftVoxelDisplayGiantBtn")?.addEventListener("click", () => setMinecraftVoxelDisplaySize("giant"));
+  document.getElementById("minecraftVoxelDisplayMegaBtn")?.addEventListener("click", () => setMinecraftVoxelDisplaySize("mega"));
+  document.getElementById("minecraftSolidMotionStillBtn")?.addEventListener("click", () => setMinecraftSolidWalks(false));
+  document.getElementById("minecraftSolidMotionWalkBtn")?.addEventListener("click", () => setMinecraftSolidWalks(true));
   if (wallSizeAutoBtn) wallSizeAutoBtn.onclick = function() { setMinecraftWallSizeSelection("auto"); };
   if (wallSize1x1Btn) wallSize1x1Btn.onclick = function() { setMinecraftWallSizeSelection("1x1"); };
   if (wallSize1x2Btn) wallSize1x2Btn.onclick = function() { setMinecraftWallSizeSelection("1x2"); };
@@ -11246,6 +11412,7 @@ window.openMinecraftPixelPreview = function(workId, mediaIndex = 0, event) {
   currentMinecraftVoxelGridSize = 24;
   currentMinecraftVoxelReliefMode = "clear";
   currentMinecraftVoxelDisplaySize = "large";
+  currentMinecraftSolidWalks = false;
   currentMinecraftWallSizeSelection = "auto";
   currentMinecraftWallAutoAspectRatio = 1;
   currentMinecraftFrameStyleSelection = "simple";
